@@ -138,6 +138,8 @@ flowchart TB
 ---
 
 ## 5. Tài liệu kỹ thuật (`docs/`)
+> **Bắt đầu tại đây:** Xem **[Mục lục & Hướng dẫn Cấu trúc Tài liệu (`docs/README.md`)](docs/README.md)** và **[Hiến chương Kỹ thuật Nhóm (`AGENTS.md`)](AGENTS.md)** để nắm bản đồ định tuyến tọa độ và lộ trình đọc theo từng vai trò.
+
 - **Yêu cầu nghiệp vụ (`01-business-requirements/`):** [Tổng quan & RBAC](docs/01-business-requirements/01.overview-and-scope.md) | [Định danh & Thiết bị](docs/01-business-requirements/02.identity-and-access.md) | [Nhóm & Quyền riêng tư](docs/01-business-requirements/03.group-and-privacy.md) | [AI OCR & Chi tiêu](docs/01-business-requirements/04.ocr-and-expenses.md) | [Feed Nhóm & FCM](docs/01-business-requirements/05.feed-and-notifications.md)
 - **Mô hình miền (`02-domain-model/`):** [Thuật ngữ miền](docs/02-domain-model/01.ubiquitous-language.md) | [Bounded Contexts](docs/02-domain-model/02.bounded-contexts.md) | [Aggregate Roots](docs/02-domain-model/03.aggregate-roots.md) | [Domain Events](docs/02-domain-model/04.domain-events.md)
 - **Cơ sở dữ liệu (`03-database-design/`):** [PostgreSQL & ERD](docs/03-database-design/01.schema-and-erd.md) | [Chiến lược Index](docs/03-database-design/02.indexing-strategy.md) | [Cấu trúc Redis](docs/03-database-design/03.redis-data-structures.md)
