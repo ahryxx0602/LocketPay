@@ -1,0 +1,266 @@
+{
+  "info": {
+    "name": "LocketPay MVP REST API",
+    "description": "Bộ sưu tập Postman chuẩn hóa cho 32 REST API public của LocketPay MVP (đồng bộ 100% với docs/04-api-and-events/02.endpoints-specification.md).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "groupId", "value": "00000000-0000-4000-8000-000000000001" },
+    { "key": "expenseId", "value": "00000000-0000-4000-8000-000000000002" },
+    { "key": "idempotencyKey", "value": "00000000-0000-4000-8000-000000000003" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "01. Identity & Devices (API-IAM-01..09)",
+      "item": [
+        {
+          "name": "API-IAM-01 Register Email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"sample_dev_password\",\n  \"displayName\": \"Minh Anh\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "API-IAM-02 Login Email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"sample_dev_password\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "API-IAM-03 Login Google OAuth",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"idToken\": \"google_id_token_placeholder\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/google"
+          }
+        },
+        {
+          "name": "API-IAM-04 Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          }
+        },
+        {
+          "name": "API-IAM-05 Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\",\n  \"fcmToken\": \"sample_fcm_token\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "API-IAM-06 Get Current Profile",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" }
+        },
+        {
+          "name": "API-IAM-07 Update Profile & LLM Consent",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Minh Anh\",\n  \"acceptLlmConsent\": true\n}" },
+            "url": "{{baseUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "API-IAM-08 Upsert FCM Device Token",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fcmToken\": \"sample_fcm_token\",\n  \"platform\": \"IOS\"\n}" },
+            "url": "{{baseUrl}}/api/v1/users/me/devices"
+          }
+        },
+        {
+          "name": "API-IAM-09 Delete Account (Apple 5.1.1v)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/users/me" }
+        }
+      ]
+    },
+    {
+      "name": "02. Groups (API-GRP-01..07)",
+      "item": [
+        {
+          "name": "API-GRP-01 Create Group",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Gia đình nhỏ\"\n}" },
+            "url": "{{baseUrl}}/api/v1/groups"
+          }
+        },
+        {
+          "name": "API-GRP-02 List My Groups",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/groups" }
+        },
+        {
+          "name": "API-GRP-03 Get Group Details & Members",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/groups/{{groupId}}" }
+        },
+        {
+          "name": "API-GRP-04 Join Group by Invite Code",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"inviteCode\": \"A8K9M2P4X7\"\n}" },
+            "url": "{{baseUrl}}/api/v1/groups/join"
+          }
+        },
+        {
+          "name": "API-GRP-05 Rotate Group Invite Code",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/groups/{{groupId}}/invite/rotate" }
+        },
+        {
+          "name": "API-GRP-06 Leave Group",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/groups/{{groupId}}/leave" }
+        },
+        {
+          "name": "API-GRP-07 Kick Group Member",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/groups/{{groupId}}/members/00000000-0000-4000-8000-000000000099" }
+        }
+      ]
+    },
+    {
+      "name": "03. AI OCR & Expenses (API-OCR-01..04, API-EXP-01..09)",
+      "item": [
+        {
+          "name": "API-OCR-01 Request S3 Presigned POST Policy",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"contentType\": \"image/webp\",\n  \"contentLength\": 345120\n}" },
+            "url": "{{baseUrl}}/api/v1/media/presigned-upload"
+          }
+        },
+        {
+          "name": "API-OCR-02 Submit Expense OCR",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"imageKey\": \"receipts/00000000-0000-4000-8000-000000000010/00000000-0000-4000-8000-000000000011.webp\",\n  \"rawOcrText\": \"VCB Chuyen khoan 55,000 VND Pho Thin\"\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/ocr"
+          }
+        },
+        {
+          "name": "API-OCR-03 Confirm OCR Expense",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 55000,\n  \"currency\": \"VND\",\n  \"category\": \"FOOD\",\n  \"merchant\": \"Phở Thìn\",\n  \"note\": \"Ăn trưa\",\n  \"occurredAt\": \"2026-12-26T05:30:00Z\",\n  \"version\": 1\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/confirm"
+          }
+        },
+        {
+          "name": "API-OCR-04 Manual Retry OCR",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"version\": 1\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/retry"
+          }
+        },
+        {
+          "name": "API-EXP-01 Create Manual Cash Expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 15000,\n  \"currency\": \"VND\",\n  \"category\": \"FOOD\",\n  \"merchant\": \"Trà đá\",\n  \"note\": null,\n  \"occurredAt\": \"2026-12-26T06:00:00Z\"\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/manual"
+          }
+        },
+        {
+          "name": "API-EXP-02 List Personal Expenses",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/expenses?limit=20" }
+        },
+        {
+          "name": "API-EXP-03 Get Expense Detail / Poll OCR",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}" }
+        },
+        {
+          "name": "API-EXP-04 Get Owner Receipt Image URL",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/image-url" }
+        },
+        {
+          "name": "API-EXP-05 Update Confirmed Expense",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 60000,\n  \"currency\": \"VND\",\n  \"category\": \"FOOD\",\n  \"merchant\": \"Phở Thìn\",\n  \"note\": \"Thêm quẩy\",\n  \"occurredAt\": \"2026-12-26T05:30:00Z\",\n  \"version\": 2\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}"
+          }
+        },
+        {
+          "name": "API-EXP-06 Toggle Visibility PRIVATE <-> GROUP",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"visibility\": \"GROUP\",\n  \"groupId\": \"{{groupId}}\",\n  \"version\": 2\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/visibility"
+          }
+        },
+        {
+          "name": "API-EXP-07 Soft Delete Expense",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "If-Match", "value": "\"2\"" }],
+            "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}"
+          }
+        },
+        {
+          "name": "API-EXP-08 Personal Monthly Analytics",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/analytics/personal?month=2026-12" }
+        },
+        {
+          "name": "API-EXP-09 Group Monthly Analytics",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/analytics/groups/{{groupId}}?month=2026-12" }
+        }
+      ]
+    },
+    {
+      "name": "04. Group Feed & Reactions (API-FEED-01..03)",
+      "item": [
+        {
+          "name": "API-FEED-01 Get Group Locket Feed",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/groups/{{groupId}}/feed?limit=20" }
+        },
+        {
+          "name": "API-FEED-02 Upsert Emoji Reaction",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"emoji\": \"🔥\"\n}" },
+            "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/reactions"
+          }
+        },
+        {
+          "name": "API-FEED-03 Remove Emoji Reaction",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/reactions" }
+        }
+      ]
+    }
+  ]
+}

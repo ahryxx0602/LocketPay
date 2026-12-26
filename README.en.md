@@ -1,6 +1,9 @@
 # LocketPay — Project Overview
 
-**Language:** [Tiếng Việt](README.md) | English
+> [!WARNING]
+> **DEPRECATED / OUTDATED — DO NOT USE FOR IMPLEMENTATION:** This English draft reflects an earlier revision and has not yet been synchronized with the finalized architecture (`ADR-01..08`). Always use the **Vietnamese Single Source of Truth (SSOT)**: [`README.md`](README.md) and [`docs/`](docs/05-architecture-fsm/04.master-traceability-matrix.md).
+
+**Language:** [Tiếng Việt (SSOT)](README.md) | English (Outdated)
 
 > **Summary:** A personal and small-group (Couples / Families) expense tracking application combining **AI OCR** (reading paper receipts and bank transfer screenshots) with a **Locket-style receipt sharing feed**. This document outlines the problem statement, user flows, 1-month MVP scope, and system architecture.
 

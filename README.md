@@ -107,7 +107,7 @@ flowchart TB
     Spring <--> DB
     Spring <--> Redis
     Spring -- "HTTP nội bộ (Worker -> FastAPI)" --> Python
-    Python -- "Đọc lịch sử (Read-only)" --> DB
+    Python -. "Offline Pandas Eval only (profile: eval)" .-> DB
 ```
 
 ### 4.2. Bảng tổng hợp Tech Stack
@@ -117,12 +117,12 @@ flowchart TB
 | **Mobile App** | **Flutter** | Giao diện đa nền tảng (iOS/Android), Camera, màn hình xác nhận OCR, Feed nhóm, Thống kê. |
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Tiếp nhận ảnh biên lai chia sẻ trực tiếp từ app ngân hàng vào LocketPay. |
 | **Core Backend** | **Java 21 + Spring Boot 3 (Maven Multi-Module theo Bounded Context)** | Tổ chức theo `shared-kernel` + 4 `context-*` (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, áp dụng Clean Hexagonal 4 tầng bên trong mỗi context. |
-| **AI & Data Service** | **Python (FastAPI + Pydantic + Pandas)** | **Runtime:** Làm sạch text OCR, gọi LLM, validate JSON Schema. **Offline:** Dùng **Pandas** đánh giá độ chính xác OCR & xuất dataset. |
+| **AI & Data Service** | **Python (FastAPI + Pydantic + Pandas)** | **Runtime:** Làm sạch text OCR, gọi LLM, validate JSON Schema. **Offline:** Dùng **Pandas** đọc metrics ẩn danh đánh giá độ chính xác OCR theo ngân hàng. |
 | **Database** | **PostgreSQL** | Lưu dữ liệu nghiệp vụ và 2 cột `JSONB` (`raw_ocr_json`, `user_corrected_json`) phục vụ cải thiện AI. |
-| **Cache & Queue** | **Redis** | Lưu `Idempotency-Key`, cache Presigned URL đọc ảnh Feed nhóm, và hàng đợi xử lý OCR bất đồng bộ. |
+| **Cache & Queue** | **Redis** | Lưu `Idempotency-Key`, `token_version`, Rate Limit, Quota OCR và hàng đợi Redis Streams. |
 | **Object Storage** | **AWS S3** | Lưu trữ ảnh hóa đơn tại `receipts/{user_id}/{uuid}.webp`, truy cập an toàn qua Presigned URL ngắn hạn. |
 | **Push Notification** | **Firebase Cloud Messaging (FCM)** | Gửi thông báo đẩy khi có bill mới chia sẻ vào nhóm hoặc có reaction mới. |
-| **Hạ tầng** | **VPS + Docker Compose** | Chạy toàn bộ Spring Boot, Python FastAPI, PostgreSQL, Redis và Reverse Proxy (Nginx/Caddy). |
+| **Hạ tầng** | **VPS + Docker Compose** | Chạy toàn bộ Spring Boot, Python FastAPI, PostgreSQL, Redis và Reverse Proxy (Caddy). |
 
 ### 4.3. Các quyết định kỹ thuật trọng tâm
 
@@ -133,11 +133,14 @@ flowchart TB
    - Mobile upload và tải ảnh trực tiếp với S3 qua **Presigned URL** ngắn hạn (không đi qua server backend để tránh nghẽn băng thông), đồng thời backend kiểm tra chặt quyền `PRIVATE`/`GROUP` trước khi cấp link.
 3. **Tại sao lưu song song `raw_ocr_json` và `user_corrected_json` trong PostgreSQL?**
    - Mỗi lần người dùng sửa số tiền hoặc danh mục do AI nhận diện nhầm, hệ thống có ngay dữ liệu gán nhãn thực tế (*human-in-the-loop*).
-   - Đội AI/Data dùng **Pandas** đọc dữ liệu này để đo tỷ lệ chính xác theo từng mẫu biên lai ngân hàng Việt Nam, phát hiện lỗi hệ thống và xuất file `JSONL` sạch cho việc tối ưu prompt hoặc fine-tuning model.
+   - Đội AI/Data dùng **Pandas** đọc View ẩn danh `V_OCR_EVAL_SANITIZED` (chỉ chứa metrics số/enum/diff, không lộ PII) để đo tỷ lệ chính xác theo từng mẫu biên lai ngân hàng Việt Nam và tối ưu prompt Tầng 1 *(việc xuất text phục vụ fine-tuning được dời sang Phase 2 kèm cơ chế opt-in/masking riêng)*.
 
 ---
 
 ## 5. Tài liệu kỹ thuật (`docs/`)
-- [Đặc tả Chức năng MVP (Functional Requirements)](docs/01-business-requirements/01.functional-requirements.md)
-- [Kiến trúc Hệ thống & Cấu trúc Code (Backend / AI / Mobile / Deploy)](docs/05-architecture-fsm/01.backend-architecture-and-fsm.md)
-- [Thiết kế Cơ sở dữ liệu PostgreSQL & ERD](docs/03-database-design/01.schema-and-erd.md)
+- **Yêu cầu nghiệp vụ (`01-business-requirements/`):** [Tổng quan & RBAC](docs/01-business-requirements/01.overview-and-scope.md) | [Định danh & Thiết bị](docs/01-business-requirements/02.identity-and-access.md) | [Nhóm & Quyền riêng tư](docs/01-business-requirements/03.group-and-privacy.md) | [AI OCR & Chi tiêu](docs/01-business-requirements/04.ocr-and-expenses.md) | [Feed Nhóm & FCM](docs/01-business-requirements/05.feed-and-notifications.md)
+- **Mô hình miền (`02-domain-model/`):** [Thuật ngữ miền](docs/02-domain-model/01.ubiquitous-language.md) | [Bounded Contexts](docs/02-domain-model/02.bounded-contexts.md) | [Aggregate Roots](docs/02-domain-model/03.aggregate-roots.md) | [Domain Events](docs/02-domain-model/04.domain-events.md)
+- **Cơ sở dữ liệu (`03-database-design/`):** [PostgreSQL & ERD](docs/03-database-design/01.schema-and-erd.md) | [Chiến lược Index](docs/03-database-design/02.indexing-strategy.md) | [Cấu trúc Redis](docs/03-database-design/03.redis-data-structures.md)
+- **API & Sự kiện (`04-api-and-events/`):** [Quy ước & Mã lỗi](docs/04-api-and-events/01.api-conventions-and-errors.md) | [Đặc tả REST API](docs/04-api-and-events/02.endpoints-specification.md) | [Hợp đồng Events & Streams](docs/04-api-and-events/03.event-message-contracts.md) | [Postman Collection JSON](docs/locketpay-postman-collection.json)
+- **Kiến trúc, FSM & Truy vết (`05-architecture-fsm/`):** [Kiến trúc Backend](docs/05-architecture-fsm/01.backend-architecture-and-fsm.md) | [Máy Trạng Thái](docs/05-architecture-fsm/02.expense-and-group-state-machine.md) | [Ma trận Truy vết Tổng thể](docs/05-architecture-fsm/04.master-traceability-matrix.md)
+- **Frontend Mobile (`06-frontend-architecture/`):** [Kiến trúc Flutter](docs/06-frontend-architecture/01.frontend-architecture-and-standards.md) | [Design System](docs/06-frontend-architecture/02.ui-ux-design-system-and-stitch.md) | [Màn hình MVP](docs/06-frontend-architecture/03.portals-and-screen-specifications.md) | [State & Data Flow](docs/06-frontend-architecture/04.state-management-and-data-flow.md) | [QA Checklist](docs/06-frontend-architecture/05.frontend-verification-and-qa-checklist.md)
