@@ -1,0 +1,18 @@
+# Workflow artifacts (internal planning, reviews, reports)
+plans/
+reviews/
+reports/
+
+# OS & IDE
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Build & Dependencies
+target/
+build/
+.dart_tool/
+.gradle/
+*.log
+.env
