@@ -300,31 +300,45 @@
       ]
     },
     {
-      "name": "05. Admin Operations (API-ADM-01..08)",
+      "name": "05. Admin Operations (API-ADM-01..15)",
       "item": [
         {
-          "name": "API-ADM-01 List Failed Outbox & OCR DLQ",
+          "name": "API-ADM-01 List Failed Outbox & OCR DLQ Summary",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/outbox/failed?limit=50" }
         },
         {
           "name": "API-ADM-02 Replay Failed Outbox Event",
-          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/outbox/00000000-0000-4000-8000-000000000020/replay" }
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Redis connection restored\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/outbox/00000000-0000-4000-8000-000000000020/replay"
+          }
         },
         {
           "name": "API-ADM-03 Trigger S3-DB Reconciliation",
-          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/reconciliation/s3-sync" }
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"scanScope\": \"INCREMENTAL_48H\",\n  \"reason\": \"Manual verification after S3 outage\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/reconciliation/s3-sync"
+          }
+        },
+        {
+          "name": "API-ADM-04 Get Tier 2 Multimodal Kill-Switch",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/system/tier2-kill-switch" }
         },
         {
           "name": "API-ADM-04 Toggle Tier 2 Multimodal Kill-Switch",
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"enabled\": false\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"enabled\": false,\n  \"reason\": \"Budget threshold reached\"\n}" },
             "url": "{{baseUrl}}/api/v1/admin/system/tier2-kill-switch"
           }
         },
         {
-          "name": "API-ADM-05 Get AI OCR Eval Dashboard",
+          "name": "API-ADM-05 Get AI OCR Eval & Cost Dashboard",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/analytics/ocr-eval?month=2026-12" }
         },
         {
@@ -336,13 +350,61 @@
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"status\": \"SUSPENDED\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"SUSPENDED\",\n  \"reason\": \"Abusive S3 upload traffic\"\n}" },
             "url": "{{baseUrl}}/api/v1/admin/users/00000000-0000-4000-8000-000000000010/status"
           }
         },
         {
           "name": "API-ADM-08 Reset User 24h OCR Quota",
-          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/users/00000000-0000-4000-8000-000000000010/ocr-quota/reset" }
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Support request for network error\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/users/00000000-0000-4000-8000-000000000010/ocr-quota/reset"
+          }
+        },
+        {
+          "name": "API-ADM-09 Cancel Failed Outbox Event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Expense already soft-deleted by owner\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/outbox/00000000-0000-4000-8000-000000000020/cancel"
+          }
+        },
+        {
+          "name": "API-ADM-10 List OCR DLQ Messages",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/ocr-dlq?status=OPEN&limit=20" }
+        },
+        {
+          "name": "API-ADM-11 Redrive OCR DLQ Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"LLM provider recovered\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/ocr-dlq/00000000-0000-4000-8000-000000000030/redrive"
+          }
+        },
+        {
+          "name": "API-ADM-12 Dismiss OCR DLQ Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"User confirmed manually\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/ocr-dlq/00000000-0000-4000-8000-000000000030/dismiss"
+          }
+        },
+        {
+          "name": "API-ADM-13 List S3 Reconciliation Jobs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/reconciliation/jobs?limit=20" }
+        },
+        {
+          "name": "API-ADM-14 Search Admin Audit Logs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/audit-logs?limit=50" }
+        },
+        {
+          "name": "API-ADM-15 Get System Health & Notification Observability",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/system/health" }
         }
       ]
     }

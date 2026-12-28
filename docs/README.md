@@ -60,7 +60,7 @@ flowchart LR
 ### Phân hệ 03 — Thiết Kế Cơ Sở Dữ Liệu PostgreSQL & Redis (`03-database-design/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
-| [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) | `TBL-*`<br>`V-OCR-EVAL-SANITIZED` | Sơ đồ ERD Mermaid, đặc tả 10 bảng PostgreSQL 16 (bao gồm `TBL-AUTH-TOKENS`, `TBL-OUTBOX-EVENTS`, `TBL-ADMIN-AUDIT-LOGS`), thứ tự khóa và View giả danh cho Pandas. |
+| [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) | `TBL-*`<br>`V-OCR-EVAL-SANITIZED` | Sơ đồ ERD Mermaid, đặc tả 16 bảng PostgreSQL 16 (bao gồm `TBL-SYSTEM-CONFIGS`, `TBL-OCR-DLQ-MESSAGES`, `TBL-RECONCILIATION-JOBS`, `TBL-OCR-USAGE-LOGS`, `TBL-NOTIFICATION-LOGS`, `TBL-DELETION-TOMBSTONES`), thứ tự khóa và View giả danh cho Pandas. |
 | [`02.indexing-strategy.md`](03-database-design/02.indexing-strategy.md) | — | 10 Partial/Covering Indexes trọng yếu, quy tắc viết SQL SARGable cho múi giờ `Asia/Ho_Chi_Minh` và tuple cursor pagination. |
 | [`03.redis-data-structures.md`](03-database-design/03.redis-data-structures.md) | `REDIS-*` | Đặc tả key pattern, Lua script, TTL và cấu hình `noeviction` cho `REDIS-IDEM`, `REDIS-QUOTA-OCR`, `REDIS-RATE-LIMIT`, `REDIS-TOKEN-VERSION`, Streams. |
 
@@ -68,7 +68,7 @@ flowchart LR
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
 | [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) | — | Envelope JSON `ApiResponse<T>`, công thức `request_hash` (`OCR` & `MANUAL`), Optimistic Lock `version` / `If-Match`, và Bảng mã lỗi chuẩn. |
-| [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) | `API-IAM-01..13`<br>`API-GRP-01..07`<br>`API-OCR-01..04`<br>`API-EXP-01..09`<br>`API-FEED-01..03`<br>`API-ADM-01..08`<br>`API-INT-01` | Đặc tả chi tiết toàn bộ **44 REST API public + 1 API nội bộ FastAPI** (Authority, Path, Request, Invariants, Response JSON mẫu). |
+| [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) | `API-IAM-01..13`<br>`API-GRP-01..07`<br>`API-OCR-01..04`<br>`API-EXP-01..09`<br>`API-FEED-01..03`<br>`API-ADM-01..15`<br>`API-INT-01` | Đặc tả chi tiết toàn bộ **51 REST API public + 1 API nội bộ FastAPI** (Authority, Path, Request, Invariants, Response JSON mẫu). |
 | [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) | — | Schema payload Outbox & Redis Streams (`stream:ocr:jobs`, `stream:fcm:events`) và `/internal/ocr/extract` (`snake_case`). |
 | [`locketpay-postman-collection.json`](locketpay-postman-collection.json) | — | File Postman Collection v2.1 import dùng ngay để test toàn bộ 44 API public. |
 
@@ -96,6 +96,10 @@ flowchart LR
 | [`03.deployment-and-operations.md`](07-operations-and-quality/03.deployment-and-operations.md) | `Ops` | Docker Compose, network, healthcheck, secrets, backup/restore PostgreSQL, Redis persistence, monitoring & rollback. |
 | [`04.error-recovery.md`](07-operations-and-quality/04.error-recovery.md) | `Recovery` | Transactional Outbox (`TBL-OUTBOX-EVENTS`), retry/DLQ, S3-DB Reconciliation Job & Disaster Recovery. |
 | [`05.success-metrics.md`](07-operations-and-quality/05.success-metrics.md) | `Metrics` | 8 chỉ số nghiệm thu sản phẩm (Accuracy, Latency p95, Correction Rate, Delivery Rate) & benchmark chi phí token. |
+
+### Báo Cáo Review & Changelog Kiến Trúc (`reviews/`)
+- [`LOCKETPAY-DOCUMENTATION-REVIEW.md`](reviews/LOCKETPAY-DOCUMENTATION-REVIEW.md): Tổng hợp kết quả audit `LP-REV-001..017`, Open Decision Log & Accepted Risks.
+- [`LOCKETPAY-DOCUMENTATION-CHANGELOG.md`](reviews/LOCKETPAY-DOCUMENTATION-CHANGELOG.md): Nhật ký các file đã sửa và quyết định kiến trúc mới.
 
 ---
 
