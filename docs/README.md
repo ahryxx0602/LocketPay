@@ -1,6 +1,6 @@
 # Mục Lục & Hướng Dẫn Cấu Trúc Tài Liệu Kỹ Thuật LocketPay (`docs/README.md`)
 
-> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 6 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 Flutter/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.  
+> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 7 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 Flutter/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.  
 > *(Lưu ý: Thư mục `docs/en/` là bản nháp cũ đã gắn nhãn `DEPRECATED`, tuyệt đối không dùng để code).*
 
 ---
@@ -36,17 +36,18 @@ flowchart LR
 
 ---
 
-## 3. Bản Đồ Tọa Độ & Mục Lục Chi Tiết 6 Phân Hệ (`docs/`)
+## 3. Bản Đồ Tọa Độ & Mục Lục Chi Tiết 7 Phân Hệ (`docs/`)
 
 ### Phân hệ 01 — Yêu Cầu Nghiệp Vụ & Phân Quyền (`01-business-requirements/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
 | [`00.index.md`](01-business-requirements/00.index.md) | — | Trang chỉ mục nhanh của phân hệ yêu cầu nghiệp vụ. |
-| [`01.overview-and-scope.md`](01-business-requirements/01.overview-and-scope.md) | `GOAL-01..05`<br>`ACTOR-*` | 5 mục tiêu MVP, 6 hạng mục Non-Scope (dời sang Phase 2) và Ma trận phân quyền RBAC 5 Actor. |
+| [`01.overview-and-scope.md`](01-business-requirements/01.overview-and-scope.md) | `GOAL-01..05`<br>`ACTOR-*` | 5 mục tiêu MVP, 6 hạng mục Non-Scope (dời sang Phase 2) và Ma trận phân quyền RBAC 6 Actor. |
 | [`02.identity-and-access.md`](01-business-requirements/02.identity-and-access.md) | `REQ-IAM-01..03`<br>`AC-IAM-01..03` | Đăng ký/Đăng nhập Email & Google OAuth, Xác minh Email & Quên mật khẩu, Refresh Token, Consent Tier 2, FCM Device, Xóa tài khoản Apple 5.1.1(v). |
 | [`03.group-and-privacy.md`](01-business-requirements/03.group-and-privacy.md) | `REQ-GRP-01..02`<br>`AC-GRP-01..02` | Tạo/tham gia tối đa 5 nhóm (2–5 người/nhóm), mã mời CSPRNG 24h, rời nhóm, kick, chuyển quyền `GROUP_ADMIN`, đóng mềm nhóm. |
 | [`04.ocr-and-expenses.md`](01-business-requirements/04.ocr-and-expenses.md) | `REQ-OCR-01..03`<br>`REQ-EXP-01..02` | Upload S3 Presigned POST, `Idempotency-Key`, Hybrid OCR 2 tầng, nhập tay tiền mặt, tách retry User/Sweeper, `PRIVATE <-> GROUP`, thống kê `UTC+7`. |
 | [`05.feed-and-notifications.md`](01-business-requirements/05.feed-and-notifications.md) | `REQ-FEED-01..02`<br>`AC-FEED-01..02` | In-App Locket Group Feed (Cursor microseconds, Allowlist DTO, local HMAC S3 URL), thả/gỡ 5 Emoji Reaction, đẩy thông báo FCM bảo mật. |
+| [`06.admin-operations.md`](01-business-requirements/06.admin-operations.md) | `REQ-ADM-01..03`<br>`AC-ADM-01..03` | Quản trị hệ thống: Outbox/DLQ replay, S3 Reconciliation, Kill-Switch Tầng 2, AI Eval Dashboard, Khóa user & Reset Quota OCR. |
 
 ### Phân hệ 02 — Mô Hình Miền & Bounded Contexts (`02-domain-model/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
@@ -54,36 +55,36 @@ flowchart LR
 | [`01.ubiquitous-language.md`](02-domain-model/01.ubiquitous-language.md) | — | Từ điển thuật ngữ chuẩn dùng chung trong code, DB, API và trao đổi nhóm. |
 | [`02.bounded-contexts.md`](02-domain-model/02.bounded-contexts.md) | — | Quy tắc cô lập 4 `context-*`, CQRS Read Model (`GroupFeedQuery`, `AnalyticsQuery`), Use-Case Facade tại `locketpay-start` chống circular dependency. |
 | [`03.aggregate-roots.md`](02-domain-model/03.aggregate-roots.md) | `AGG-*` | Bất biến miền (Invariants) và Output Ports của `AGG-USER`, `AGG-GROUP`, `AGG-EXPENSE`, `AGG-GROUP-FEED`. |
-| [`04.domain-events.md`](02-domain-model/04.domain-events.md) | `EVT-01..07` | 7 sự kiện miền phát sau `TransactionPhase.AFTER_COMMIT` (cập nhật Redis, gắn tag S3, đẩy Streams). |
+| [`04.domain-events.md`](02-domain-model/04.domain-events.md) | `EVT-01..07` | 7 sự kiện miền ghi vào **Transactional Outbox (`TBL-OUTBOX-EVENTS`)** trong cùng transaction PostgreSQL. |
 
 ### Phân hệ 03 — Thiết Kế Cơ Sở Dữ Liệu PostgreSQL & Redis (`03-database-design/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
-| [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) | `TBL-*`<br>`V-OCR-EVAL-SANITIZED` | Sơ đồ ERD Mermaid, đặc tả 9 bảng PostgreSQL 16 (bao gồm `TBL-AUTH-TOKENS` & `TBL-OUTBOX-EVENTS`), thứ tự khóa và View giả danh cho Pandas. |
+| [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) | `TBL-*`<br>`V-OCR-EVAL-SANITIZED` | Sơ đồ ERD Mermaid, đặc tả 10 bảng PostgreSQL 16 (bao gồm `TBL-AUTH-TOKENS`, `TBL-OUTBOX-EVENTS`, `TBL-ADMIN-AUDIT-LOGS`), thứ tự khóa và View giả danh cho Pandas. |
 | [`02.indexing-strategy.md`](03-database-design/02.indexing-strategy.md) | — | 10 Partial/Covering Indexes trọng yếu, quy tắc viết SQL SARGable cho múi giờ `Asia/Ho_Chi_Minh` và tuple cursor pagination. |
 | [`03.redis-data-structures.md`](03-database-design/03.redis-data-structures.md) | `REDIS-*` | Đặc tả key pattern, Lua script, TTL và cấu hình `noeviction` cho `REDIS-IDEM`, `REDIS-QUOTA-OCR`, `REDIS-RATE-LIMIT`, `REDIS-TOKEN-VERSION`, Streams. |
 
 ### Phân hệ 04 — Hợp Đồng REST API, Sự Kiện & Postman (`04-api-and-events/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
-| [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) | — | Envelope JSON `ApiResponse<T>`, công thức `request_hash` (`OCR` & `MANUAL`), Optimistic Lock `version` / `If-Match`, và Bảng 30 mã lỗi chuẩn. |
-| [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) | `API-IAM-01..13`<br>`API-GRP-01..07`<br>`API-OCR-01..04`<br>`API-EXP-01..09`<br>`API-FEED-01..03`<br>`API-INT-01` | Đặc tả chi tiết toàn bộ **36 REST API public + 1 API nội bộ FastAPI** (Authority, Path, Request, Invariants, Response JSON mẫu). |
+| [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) | — | Envelope JSON `ApiResponse<T>`, công thức `request_hash` (`OCR` & `MANUAL`), Optimistic Lock `version` / `If-Match`, và Bảng mã lỗi chuẩn. |
+| [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) | `API-IAM-01..13`<br>`API-GRP-01..07`<br>`API-OCR-01..04`<br>`API-EXP-01..09`<br>`API-FEED-01..03`<br>`API-ADM-01..08`<br>`API-INT-01` | Đặc tả chi tiết toàn bộ **44 REST API public + 1 API nội bộ FastAPI** (Authority, Path, Request, Invariants, Response JSON mẫu). |
 | [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) | — | Schema payload Outbox & Redis Streams (`stream:ocr:jobs`, `stream:fcm:events`) và `/internal/ocr/extract` (`snake_case`). |
-| [`locketpay-postman-collection.json`](locketpay-postman-collection.json) | — | File Postman Collection v2.1 import dùng ngay để test toàn bộ 36 API public. |
+| [`locketpay-postman-collection.json`](locketpay-postman-collection.json) | — | File Postman Collection v2.1 import dùng ngay để test toàn bộ 44 API public. |
 
 ### Phân hệ 05 — Kiến Trúc Tổng Thể, Máy Trạng Thái & Ma Trận Truy Vết (`05-architecture-fsm/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
 | [`01.backend-architecture-and-fsm.md`](05-architecture-fsm/01.backend-architecture-and-fsm.md) | — | Cây thư mục chuẩn của cả 4 mảng (`backend-core/`, `ai-service/`, `mobile/`, `deploy/`) và Sequence Diagram luồng OCR bất đồng bộ. |
 | [`02.expense-and-group-state-machine.md`](05-architecture-fsm/02.expense-and-group-state-machine.md) | `TRN-00..12` | Sơ đồ `stateDiagram-v2` và đặc tả Pre/Post-conditions cho 13 bước chuyển trạng thái của `Expense`, `Visibility` và `Group`. |
-| [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) | Toàn bộ 129 mã ID | **Trái tim của bộ tài liệu:** Ma trận ánh xạ 2 chiều không đứt gãy từ `GOAL/REQ/AC` tới `ACTOR`, `AGG/EVT`, `TBL/REDIS`, `API`, `TRN` và `FE`. |
+| [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) | Toàn bộ 155+ mã ID | **Trái tim của bộ tài liệu:** Ma trận ánh xạ 2 chiều không đứt gãy từ `GOAL/REQ/AC` tới `ACTOR`, `AGG/EVT`, `TBL/REDIS`, `API`, `TRN` và `FE`. |
 
 ### Phân hệ 06 — Kiến Trúc Giao Diện Mobile Flutter & Native (`06-frontend-architecture/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
 | [`01.frontend-architecture-and-standards.md`](06-frontend-architecture/01.frontend-architecture-and-standards.md) | `FE-ARCH-01..04` | Tổ chức Feature-First, cầu nối iOS Swift Share Extension (App Group) / Android Share Intent, `flutter_secure_storage`, POC nén WebP. |
 | [`02.ui-ux-design-system-and-stitch.md`](06-frontend-architecture/02.ui-ux-design-system-and-stitch.md) | `FE-DS-01..03` | Bảng màu Emerald/Indigo/Slate, Typography `tabular-nums` cho tiền tệ VNĐ, 6 Category và 5 Emoji Reaction chuẩn. |
-| [`03.portals-and-screen-specifications.md`](06-frontend-architecture/03.portals-and-screen-specifications.md) | `FE-SCR-01..08` | Đặc tả 8 màn hình MVP và danh sách `API-*` gắn với từng màn hình. |
+| [`03.portals-and-screen-specifications.md`](06-frontend-architecture/03.portals-and-screen-specifications.md) | `FE-SCR-01..11` | Đặc tả 8 màn hình Mobile MVP (`FE-SCR-01..08`) + 3 màn hình Admin Web (`FE-SCR-09..11`). |
 | [`04.state-management-and-data-flow.md`](06-frontend-architecture/04.state-management-and-data-flow.md) | `FE-STATE-01..04` | Dio `QueuedInterceptor`, giữ `Idempotency-Key` khi retry mạng, polling backoff `45s` + silent FCM wakeup, `If-Match` Optimistic Lock. |
 | [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) | `FE-QA-01..05` | 5 kịch bản nghiệm thu bắt buộc trên thiết bị thật iOS/Android trước khi phát hành. |
 

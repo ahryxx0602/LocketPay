@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "LocketPay MVP REST API",
-    "description": "Bộ sưu tập Postman chuẩn hóa cho 36 REST API public của LocketPay MVP (đồng bộ 100% với docs/04-api-and-events/02.endpoints-specification.md).",
+    "description": "Bộ sưu tập Postman chuẩn hóa cho 44 REST API public của LocketPay MVP (đồng bộ 100% với docs/04-api-and-events/02.endpoints-specification.md).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -25,6 +25,7 @@
         {
           "name": "API-IAM-01 Register Email",
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"sample_dev_password\",\n  \"displayName\": \"Minh Anh\"\n}" },
@@ -295,6 +296,53 @@
         {
           "name": "API-FEED-03 Remove Emoji Reaction",
           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/reactions" }
+        }
+      ]
+    },
+    {
+      "name": "05. Admin Operations (API-ADM-01..08)",
+      "item": [
+        {
+          "name": "API-ADM-01 List Failed Outbox & OCR DLQ",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/outbox/failed?limit=50" }
+        },
+        {
+          "name": "API-ADM-02 Replay Failed Outbox Event",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/outbox/00000000-0000-4000-8000-000000000020/replay" }
+        },
+        {
+          "name": "API-ADM-03 Trigger S3-DB Reconciliation",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/reconciliation/s3-sync" }
+        },
+        {
+          "name": "API-ADM-04 Toggle Tier 2 Multimodal Kill-Switch",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"enabled\": false\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/system/tier2-kill-switch"
+          }
+        },
+        {
+          "name": "API-ADM-05 Get AI OCR Eval Dashboard",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/analytics/ocr-eval?month=2026-12" }
+        },
+        {
+          "name": "API-ADM-06 Search User Metadata",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/users?query=user@example.com" }
+        },
+        {
+          "name": "API-ADM-07 Suspend or Activate User",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"SUSPENDED\"\n}" },
+            "url": "{{baseUrl}}/api/v1/admin/users/00000000-0000-4000-8000-000000000010/status"
+          }
+        },
+        {
+          "name": "API-ADM-08 Reset User 24h OCR Quota",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/users/00000000-0000-4000-8000-000000000010/ocr-quota/reset" }
         }
       ]
     }

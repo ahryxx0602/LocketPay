@@ -4,12 +4,13 @@ Tài liệu này là **Hiến chương Kỹ thuật dùng chung** cho toàn bộ
 
 ---
 
-## 1. Kiến Trúc Hệ Thống & Phạm Vi 4 Thư Mục Mã Nguồn
+## 1. Kiến Trúc Hệ Thống & Phạm Vi 5 Thư Mục Mã Nguồn
 
 - **`backend-core/` (Java 21 + Spring Boot 3 — Maven 6 Sub-modules):** `shared-kernel`, `context-identity`, `context-group`, `context-expense-ocr`, `context-feed-media`, và `locketpay-start` (Composition Root, Security, Flyway SQL, Cross-context ACL Facades).
-- **`ai-service/` (Python 3.11+ — FastAPI + Pydantic + Pandas):** Runtime nội bộ `POST /internal/ocr/extract` (`expose: ["8000"]`, không mở port ra internet) xử lý Hybrid OCR 2 tầng; Offline `eval/` chạy dưới Docker `profile: ["eval"]`.
+- **`ai-service/` (Python 3.11+ — FastAPI + Pydantic + Pandas):** Runtime nội bộ `POST /internal/ocr/extract` (`expose: ["8000"]`, `1` Uvicorn worker, không mở port ra internet) xử lý Hybrid OCR 2 tầng; Offline `eval/` chạy trên máy dev/CI (hoặc VPS `>= 8GB RAM`) dưới Docker `profile: ["eval"]`.
 - **`mobile/` (Flutter + Swift Share Extension + Kotlin Share Intent):** Kiến trúc Feature-First (`core/`, `features/`), On-device ML Kit / Apple Vision, nén WebP `< 2MB`, Dio `QueuedInterceptor`.
-- **`deploy/` (VPS `>= 4GB RAM` + Docker Compose + Caddy):** Chạy `caddy`, `spring-core`, `python-ai`, `postgres` (PG 16), `redis` (Redis 7 `appendonly yes` + `maxmemory-policy noeviction`).
+- **`admin-web/` (Flutter Web Admin Portal):** Tái sử dụng Dart/Dio cho giao diện quản trị (`Outbox`/`DLQ`, AI Eval Dashboard, User Moderation), build tĩnh chạy container Nginx nhẹ (`<= 64MB RAM`) hoặc qua `caddy`.
+- **`deploy/` (VPS `>= 4GB RAM` + Docker Compose + Caddy):** Chạy `caddy`, `spring-core`, `python-ai`, `admin-web`, `postgres` (PG 16), `redis` (Redis 7 `appendonly yes` + `maxmemory-policy noeviction`).
 
 ---
 
@@ -33,11 +34,12 @@ Mọi PR, thiết kế và đoạn code sinh bởi AI **BẮT BUỘC** tuân th�
    - **Không cache S3 Presigned URL trên Redis.** Ký local HMAC bằng `S3Presigner` (`60s–90s`, `nosniff`) ngay sau khi DB xác thực quyền. **Giới hạn bảo mật chấp nhận ở MVP:** thành viên rời/bị kick lập tức không thể lấy URL mới, nhưng các URL đã cấp trước đó vẫn còn hiệu lực tối đa `90 giây` cho tới khi hết TTL.
    - Upload dùng **S3 Presigned POST Policy** (`image/webp`, `1..2097152` bytes, gắn tag `status=pending` — Lifecycle xóa sau `24h`). Outbox Worker phải kiểm tra DB `deleted_at IS NULL` trước khi gọi `PutObjectTagging(status=active)` (chống race khi user xóa ngay sau khi tạo). Khi xóa mềm giao dịch hoặc xóa tài khoản, gọi `PutObjectTagging(status=deleted)` (Lifecycle xóa cứng sau `30 ngày`), kèm Job Reconciliation định kỳ đối chiếu DB và S3.
 5. **`ADR-05` (Bảo Mật Phiên, Xác Minh Email, Refresh Token & Thu Hồi Tức Thời):**
-   - Hỗ trợ xác minh Email (`email_verified_at`) và Quên/Đặt lại mật khẩu qua `TBL-AUTH-TOKENS` (lưu SHA-256 `token_hash`, dùng 1 lần). Reset mật khẩu phải thu hồi toàn bộ phiên cũ.
-   - JWT Access Token (`<= 15 phút`) mang `token_version` đối chiếu với `REDIS-TOKEN-VERSION` (`auth:tv:{user_id}`, ghi bằng Lua monotonic guard `new_ver > cur_ver` qua Transactional Outbox).
-   - Refresh Token xoay vòng bằng `SELECT ... FOR UPDATE` (**không có grace window server-side**, phối hợp `QueuedInterceptor` trên Flutter). Khi phát hiện reuse token `ROTATED`, thu hồi cả `family_id` và tăng `token_version` trong `@Transactional(noRollbackFor = TokenReuseDetectedException.class)`. Khi Google takeover tài khoản `LOCAL` chưa xác minh (`email_verified_at IS NULL`), phải tắt luôn `user_devices.is_active = FALSE`.
+   - Hỗ trợ xác minh Email (`email_verified_at`) và Quên/Đặt lại mật khẩu qua `TBL-AUTH-TOKENS` (SHA-256 `token_hash`, dùng 1 lần, vô hiệu hóa token cũ khi cấp mới). Gửi email qua `@Async` SMTP sau commit (**tuyệt đối không lưu `rawToken` plaintext vào DB/Outbox**). Tài khoản `LOCAL` chưa xác minh email (`email_verified_at IS NULL`) bị **chặn cứng** chưa cấp JWT ở `register` và trả `403 AUTH_EMAIL_NOT_VERIFIED` ở `login`.
+   - Mọi API Auth (`login`, `google`, `refresh`, `verify-email`, `reset-password`) đều kiểm tra `users.status == 'ACTIVE'` (`403 AUTH_ACCOUNT_SUSPENDED`). `API-IAM-04` (`refresh`) khóa `users FOR UPDATE -> refresh_tokens FOR UPDATE`.
+   - JWT Access Token (`<= 15 phút`) mang `token_version` & `system_role`, đối chiếu `REDIS-TOKEN-VERSION` (`auth:tv:{user_id}`, ghi bằng Lua monotonic guard `new_ver > cur_ver` qua Transactional Outbox). `admin-web/` và `/api/v1/admin/**` bảo vệ qua **Cloudflare Access / Tailscale VPN** (không dùng IP allowlist tĩnh).
+   - Refresh Token xoay vòng bằng `SELECT ... FOR UPDATE` (**không có grace window server-side**, phối hợp `QueuedInterceptor` trên Flutter). Khi phát hiện reuse token `ROTATED`, thu hồi cả `family_id` và tăng `token_version` trong `@Transactional(noRollbackFor = TokenReuseDetectedException.class)`. Khi Google takeover tài khoản `LOCAL` chưa xác minh, vô hiệu hóa toàn bộ `auth_tokens`, `refresh_tokens` và `user_devices.is_active = FALSE`.
 6. **`ADR-06` (Bảo Vệ PII, Consent Tier 2 Multimodal & Dữ Liệu Eval Giả Danh):**
-   - View `v_ocr_eval_sanitized` chỉ xuất **dữ liệu đã giảm thiểu và giả danh hóa (pseudonymized & minimized)** gồm metrics số/enum/diff và `occurred_month` (`YYYY-MM`, không xuất ngày cụ thể, `raw_ocr_text`, `merchant`, `note`, `user_id`, `image_key` hay raw JSON), retention tối đa `180 ngày`.
+   - View `v_ocr_eval_sanitized` chỉ xuất **dữ liệu đã giảm thiểu và giả danh hóa (pseudonymized & minimized)** gồm metrics số/enum/diff và `occurred_month` (`YYYY-MM`, không xuất ngày cụ thể, `raw_ocr_text`, `merchant`, `note`, `user_id`, `image_key` hay raw JSON), retention tối đa `180 ngày`. **Privacy Boundary:** `ACTOR-SYSTEM-ADMIN` tuyệt đối không được xem ảnh hóa đơn hay chi tiết giao dịch `PRIVATE` của người dùng.
    - Consent `tier2_multimodal_consent_at` áp dụng riêng cho **Tầng 2 Multimodal** (gửi ảnh gốc); Tầng 1 chỉ gửi `raw_ocr_text` đã mask regex STK/SĐT cơ bản, và user từ chối Tầng 2 vẫn dùng được Tầng 1 hoặc nhập tay thuần `TRN-00`. Spring Worker kiểm tra lại `users.tier2_multimodal_consent_at` ngay tại thời điểm chuẩn bị gọi `POST /internal/ocr/extract`; nếu Python trả về `TIER_1_TEXT` hoặc lỗi `5xx`/timeout, hoàn trả ngay slot `quota:ocr:tier2:{user_id}` bằng `ZREM`.
 7. **`ADR-07` (Truy Vấn SARGable `Asia/Ho_Chi_Minh` & Hợp Đồng JSON):**
    - Mọi cột thời gian lưu `TIMESTAMPTZ` (UTC). Thống kê tháng tính biên nửa mở `[startUtc, endUtc)` tại Java theo `ZoneId.of("Asia/Ho_Chi_Minh")`; **cấm bọc `AT TIME ZONE` quanh cột `occurred_at` trong mệnh đề `WHERE`**.
