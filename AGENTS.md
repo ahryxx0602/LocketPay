@@ -25,24 +25,26 @@ Mọi PR, thiết kế và đoạn code sinh bởi AI **BẮT BUỘC** tuân th�
    - Luôn khóa theo thứ tự bất biến: **`users (id ASC) -> groups (id ASC) -> expenses (id ASC) -> expense_reactions`**.
    - Trong `deleteAccount`, `leaveGroup`, `kickMember`: phải gom danh sách ID và khóa `ORDER BY id ASC FOR UPDATE` một lượt trước khi cập nhật.
    - Tại `API-FEED-02..03` (`react`): thực thi khóa 3 bước (unlocked read `group_id` $\to$ `groups FOR SHARE` + check membership $\to$ `expenses FOR SHARE` re-verify `group_id` & `GROUP` & `CONFIRMED` & `deleted_at IS NULL`) để chặn reaction mồ côi do `FOR NO KEY UPDATE` không chặn `FOR KEY SHARE` trong PostgreSQL.
-3. **`ADR-03` (Idempotency & Tách Biệt Retry OCR):**
+3. **`ADR-03` (Idempotency, Transactional Outbox & Tách Biệt Retry OCR):**
    - Bắt buộc `Idempotency-Key` trên cả `POST /api/v1/expenses/ocr` lẫn `POST /api/v1/expenses/manual`. Kiểm tra `REDIS-IDEM` **trước** `HeadObject` S3 và **trước** khi trừ quota OCR. Trạng thái `PROCESSING` (`TTL 30s`) lưu `lock_token` và chỉ xóa trong `finally` bằng **Lua compare-and-delete**.
+   - **Transactional Outbox (`TBL-OUTBOX-EVENTS`):** Mọi sự kiện bất đồng bộ (`EVT-01..07` đẩy Redis Streams, cập nhật `auth:tv:{user_id}`, gắn tag S3) phải được ghi vào `outbox_events` **trong cùng transaction PostgreSQL** với dữ liệu nghiệp vụ. Outbox Poller Worker đọc, đẩy sang Redis/S3 kèm `event_id` idempotent, retry exponential backoff và DLQ (`FAILED`).
    - Trên `TBL-EXPENSES`, tách độc lập `manual_retry_count (0..2)` (dành riêng cho User) và `sweeper_retry_count (0..2)` (dành cho DB Sweeper `4 phút`), kèm `ocr_attempt_no` tăng đơn điệu và tăng `version = version + 1` ở mọi bước chuyển trạng thái.
-4. **`ADR-04` (Local HMAC S3 Signing & Vòng Đời Tagging Ảnh S3):**
-   - **Không cache S3 Presigned URL trên Redis.** Ký local HMAC bằng `S3Presigner` (`60s–90s`, `nosniff`) ngay sau khi DB xác thực quyền.
-   - Upload dùng **S3 Presigned POST Policy** (`image/webp`, `1..2097152` bytes, gắn tag `status=pending` — Lifecycle xóa sau `24h`). Ngay sau khi `API-OCR-02` commit DB, phải gọi `PutObjectTagging(status=active)`. Khi xóa mềm giao dịch hoặc xóa tài khoản, gọi `PutObjectTagging(status=deleted)` (Lifecycle xóa cứng sau `30 ngày`).
-5. **`ADR-05` (Bảo Mật Phiên, Refresh Token & Thu Hồi Tức Thời):**
-   - JWT Access Token (`<= 15 phút`) mang `token_version` đối chiếu với `REDIS-TOKEN-VERSION` (`auth:tv:{user_id}`, ghi bằng Lua monotonic guard `new_ver > cur_ver`).
-   - Refresh Token xoay vòng bằng `SELECT ... FOR UPDATE` (**không có grace window server-side**, phối hợp `QueuedInterceptor` trên Flutter). Khi phát hiện reuse token `ROTATED`, thu hồi cả `family_id` và tăng `token_version` trong `@Transactional(noRollbackFor = TokenReuseDetectedException.class)`. Khi Google takeover tài khoản `LOCAL` chưa xác minh, phải tắt luôn `user_devices.is_active = FALSE`.
-6. **`ADR-06` (Bảo Vệ PII, Consent LLM Live Check & AI Eval):**
-   - View `v_ocr_eval_sanitized` chỉ xuất metrics số/enum/diff (tuyệt đối không xuất `raw_ocr_text`, `merchant`, `note`, `user_id`, `image_key` hay raw JSON).
-   - Spring Worker phải kiểm tra lại `users.llm_consent_at` ngay tại thời điểm chuẩn bị gọi `POST /internal/ocr/extract` (chống TOCTOU khi user vừa tắt Consent); nếu Python trả về `TIER_1_TEXT` hoặc lỗi `5xx`/timeout, hoàn trả ngay slot `quota:ocr:tier2:{user_id}` bằng `ZREM`.
+4. **`ADR-04` (Local HMAC S3 Signing, Giới Hạn Thu Hồi 90s & Vòng Đời Tagging Ảnh S3):**
+   - **Không cache S3 Presigned URL trên Redis.** Ký local HMAC bằng `S3Presigner` (`60s–90s`, `nosniff`) ngay sau khi DB xác thực quyền. **Giới hạn bảo mật chấp nhận ở MVP:** thành viên rời/bị kick lập tức không thể lấy URL mới, nhưng các URL đã cấp trước đó vẫn còn hiệu lực tối đa `90 giây` cho tới khi hết TTL.
+   - Upload dùng **S3 Presigned POST Policy** (`image/webp`, `1..2097152` bytes, gắn tag `status=pending` — Lifecycle xóa sau `24h`). Outbox Worker phải kiểm tra DB `deleted_at IS NULL` trước khi gọi `PutObjectTagging(status=active)` (chống race khi user xóa ngay sau khi tạo). Khi xóa mềm giao dịch hoặc xóa tài khoản, gọi `PutObjectTagging(status=deleted)` (Lifecycle xóa cứng sau `30 ngày`), kèm Job Reconciliation định kỳ đối chiếu DB và S3.
+5. **`ADR-05` (Bảo Mật Phiên, Xác Minh Email, Refresh Token & Thu Hồi Tức Thời):**
+   - Hỗ trợ xác minh Email (`email_verified_at`) và Quên/Đặt lại mật khẩu qua `TBL-AUTH-TOKENS` (lưu SHA-256 `token_hash`, dùng 1 lần). Reset mật khẩu phải thu hồi toàn bộ phiên cũ.
+   - JWT Access Token (`<= 15 phút`) mang `token_version` đối chiếu với `REDIS-TOKEN-VERSION` (`auth:tv:{user_id}`, ghi bằng Lua monotonic guard `new_ver > cur_ver` qua Transactional Outbox).
+   - Refresh Token xoay vòng bằng `SELECT ... FOR UPDATE` (**không có grace window server-side**, phối hợp `QueuedInterceptor` trên Flutter). Khi phát hiện reuse token `ROTATED`, thu hồi cả `family_id` và tăng `token_version` trong `@Transactional(noRollbackFor = TokenReuseDetectedException.class)`. Khi Google takeover tài khoản `LOCAL` chưa xác minh (`email_verified_at IS NULL`), phải tắt luôn `user_devices.is_active = FALSE`.
+6. **`ADR-06` (Bảo Vệ PII, Consent Tier 2 Multimodal & Dữ Liệu Eval Giả Danh):**
+   - View `v_ocr_eval_sanitized` chỉ xuất **dữ liệu đã giảm thiểu và giả danh hóa (pseudonymized & minimized)** gồm metrics số/enum/diff và `occurred_month` (`YYYY-MM`, không xuất ngày cụ thể, `raw_ocr_text`, `merchant`, `note`, `user_id`, `image_key` hay raw JSON), retention tối đa `180 ngày`.
+   - Consent `tier2_multimodal_consent_at` áp dụng riêng cho **Tầng 2 Multimodal** (gửi ảnh gốc); Tầng 1 chỉ gửi `raw_ocr_text` đã mask regex STK/SĐT cơ bản, và user từ chối Tầng 2 vẫn dùng được Tầng 1 hoặc nhập tay thuần `TRN-00`. Spring Worker kiểm tra lại `users.tier2_multimodal_consent_at` ngay tại thời điểm chuẩn bị gọi `POST /internal/ocr/extract`; nếu Python trả về `TIER_1_TEXT` hoặc lỗi `5xx`/timeout, hoàn trả ngay slot `quota:ocr:tier2:{user_id}` bằng `ZREM`.
 7. **`ADR-07` (Truy Vấn SARGable `Asia/Ho_Chi_Minh` & Hợp Đồng JSON):**
    - Mọi cột thời gian lưu `TIMESTAMPTZ` (UTC). Thống kê tháng tính biên nửa mở `[startUtc, endUtc)` tại Java theo `ZoneId.of("Asia/Ho_Chi_Minh")`; **cấm bọc `AT TIME ZONE` quanh cột `occurred_at` trong mệnh đề `WHERE`**.
    - REST API public (`/api/v1/**`) dùng `camelCase` theo `ApiResponse<T>`; API nội bộ Spring $\leftrightarrow$ FastAPI (`/internal/ocr/extract`) thống nhất `snake_case` + xác thực `X-Internal-Secret` bằng `hmac.compare_digest`.
 8. **`ADR-08` (SSOT Tài Liệu Tiếng Việt & Chống Lộ Secret):**
    - `docs/` (Tiếng Việt) là nguồn sự thật duy nhất (xem bản đồ đầy đủ tại **[`docs/README.md`](docs/README.md)** và **[`04.master-traceability-matrix.md`](docs/05-architecture-fsm/04.master-traceability-matrix.md)**).
-   - Cấm commit `.env`, private keys, bcrypt hash thật, hoặc mật khẩu mẫu dạng `Word@123` (`Admin@123`, `Password@123`); chỉ dùng `sample_dev_password` trong tài liệu/test. Không commit các thư mục nội bộ `plans/`, `reviews/`, `reports/`.
+   - Cấm commit `.env`, private keys, bcrypt hash thật, hoặc mật khẩu mẫu dạng `Word@123`; chỉ dùng `sample_dev_password` trong tài liệu/test. Không commit các thư mục nội bộ `plans/`, `reviews/`, `reports/`.
 
 ---
 

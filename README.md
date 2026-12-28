@@ -127,8 +127,8 @@ flowchart TB
 ### 4.3. Các quyết định kỹ thuật trọng tâm
 
 1. **Tại sao dùng Hybrid AI OCR 2 tầng thay vì gửi thẳng ảnh lên LLM?**
-   - *Tầng 1 (Chi phí cực thấp):* Điện thoại dùng ML Kit / Apple Vision bóc text thô miễn phí $\to$ Python FastAPI làm sạch nhiễu, chuẩn hóa tiền tệ VNĐ (`50k`, `50.000đ`) và ngày giờ $\to$ gọi LLM siêu nhẹ (`Gemini Flash-Lite` / `GPT-4o-mini`) để trả JSON. Cách này giúp **giảm 70–90% chi phí token**.
-   - *Tầng 2 (Fallback):* Chỉ khi text quá thiếu hoặc hóa đơn mờ/nhiều cột phức tạp mới gửi ảnh đã nén lên Multimodal LLM.
+   - *Tầng 1 (Chi phí cực thấp):* Điện thoại dùng ML Kit / Apple Vision bóc text thô miễn phí $\to$ Python FastAPI làm sạch nhiễu, mask regex STK/SĐT cơ bản, chuẩn hóa tiền tệ VNĐ (`50k`, `50.000đ`) và ngày giờ $\to$ gọi LLM siêu nhẹ (`Gemini Flash-Lite` / `GPT-4o-mini`) để trả JSON. Cách này **ước tính mục tiêu giảm 70–90% chi phí token** *(cần benchmark thực tế trong Phase 4 so với phương án gửi ảnh trực tiếp lên Multimodal LLM)*.
+   - *Tầng 2 (Fallback):* Chỉ khi text quá thiếu hoặc hóa đơn mờ/nhiều cột phức tạp **và người dùng đã bật `tier2_multimodal_consent_at`** mới gửi ảnh đã nén lên Multimodal LLM.
 2. **Tại sao dùng Presigned URL với AWS S3?**
    - Mobile upload và tải ảnh trực tiếp với S3 qua **Presigned URL** ngắn hạn (không đi qua server backend để tránh nghẽn băng thông), đồng thời backend kiểm tra chặt quyền `PRIVATE`/`GROUP` trước khi cấp link.
 3. **Tại sao lưu song song `raw_ocr_json` và `user_corrected_json` trong PostgreSQL?**

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "LocketPay MVP REST API",
-    "description": "Bộ sưu tập Postman chuẩn hóa cho 32 REST API public của LocketPay MVP (đồng bộ 100% với docs/04-api-and-events/02.endpoints-specification.md).",
+    "description": "Bộ sưu tập Postman chuẩn hóa cho 36 REST API public của LocketPay MVP (đồng bộ 100% với docs/04-api-and-events/02.endpoints-specification.md).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -20,7 +20,7 @@
   },
   "item": [
     {
-      "name": "01. Identity & Devices (API-IAM-01..09)",
+      "name": "01. Identity & Devices (API-IAM-01..13)",
       "item": [
         {
           "name": "API-IAM-01 Register Email",
@@ -72,11 +72,11 @@
           "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" }
         },
         {
-          "name": "API-IAM-07 Update Profile & LLM Consent",
+          "name": "API-IAM-07 Update Profile & Tier 2 Consent",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Minh Anh\",\n  \"acceptLlmConsent\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Minh Anh\",\n  \"acceptTier2Consent\": true\n}" },
             "url": "{{baseUrl}}/api/v1/users/me"
           }
         },
@@ -92,6 +92,42 @@
         {
           "name": "API-IAM-09 Delete Account (Apple 5.1.1v)",
           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/users/me" }
+        },
+        {
+          "name": "API-IAM-10 Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"sample_verify_token\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/verify-email"
+          }
+        },
+        {
+          "name": "API-IAM-11 Resend Email Verification",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/resend-verification"
+          }
+        },
+        {
+          "name": "API-IAM-12 Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password"
+          }
+        },
+        {
+          "name": "API-IAM-13 Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"sample_reset_token\",\n  \"newPassword\": \"sample_dev_password\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/reset-password"
+          }
         }
       ]
     },

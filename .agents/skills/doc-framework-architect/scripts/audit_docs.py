@@ -130,10 +130,12 @@ def main() -> int:
     print(f"[4] Postman Collection valid JSON: YES ({pm_items} public REST endpoints)")
 
     if broken_files or broken_anchors or missing_in_matrix:
-        print("=== [FAIL] Documentation framework check failed. Fix issues above. ===")
+        print("=== [FAIL] Structural Documentation Audit: FAIL. Fix issues above. ===")
         return 1
 
-    print("=== [PASS] All LocketPay documentation checks passed 100%. ===")
+    print("=== [PASS] Structural Documentation Audit: PASS ===")
+    print("Note: Script verifies file links, GFM #anchors, Matrix ID coverage, and Postman JSON syntax/count.")
+    print("      Semantic alignment (Postman payloads vs API spec, FSM vs DB checks, AC coverage) requires human/AI review.")
     return 0
 
 

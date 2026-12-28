@@ -43,7 +43,7 @@ flowchart LR
 | :--- | :---: | :--- |
 | [`00.index.md`](01-business-requirements/00.index.md) | — | Trang chỉ mục nhanh của phân hệ yêu cầu nghiệp vụ. |
 | [`01.overview-and-scope.md`](01-business-requirements/01.overview-and-scope.md) | `GOAL-01..05`<br>`ACTOR-*` | 5 mục tiêu MVP, 6 hạng mục Non-Scope (dời sang Phase 2) và Ma trận phân quyền RBAC 5 Actor. |
-| [`02.identity-and-access.md`](01-business-requirements/02.identity-and-access.md) | `REQ-IAM-01..03`<br>`AC-IAM-01..03` | Đăng ký/Đăng nhập Email & Google OAuth, Refresh Token không grace window, Consent LLM, FCM Device, Xóa tài khoản Apple 5.1.1(v). |
+| [`02.identity-and-access.md`](01-business-requirements/02.identity-and-access.md) | `REQ-IAM-01..03`<br>`AC-IAM-01..03` | Đăng ký/Đăng nhập Email & Google OAuth, Xác minh Email & Quên mật khẩu, Refresh Token, Consent Tier 2, FCM Device, Xóa tài khoản Apple 5.1.1(v). |
 | [`03.group-and-privacy.md`](01-business-requirements/03.group-and-privacy.md) | `REQ-GRP-01..02`<br>`AC-GRP-01..02` | Tạo/tham gia tối đa 5 nhóm (2–5 người/nhóm), mã mời CSPRNG 24h, rời nhóm, kick, chuyển quyền `GROUP_ADMIN`, đóng mềm nhóm. |
 | [`04.ocr-and-expenses.md`](01-business-requirements/04.ocr-and-expenses.md) | `REQ-OCR-01..03`<br>`REQ-EXP-01..02` | Upload S3 Presigned POST, `Idempotency-Key`, Hybrid OCR 2 tầng, nhập tay tiền mặt, tách retry User/Sweeper, `PRIVATE <-> GROUP`, thống kê `UTC+7`. |
 | [`05.feed-and-notifications.md`](01-business-requirements/05.feed-and-notifications.md) | `REQ-FEED-01..02`<br>`AC-FEED-01..02` | In-App Locket Group Feed (Cursor microseconds, Allowlist DTO, local HMAC S3 URL), thả/gỡ 5 Emoji Reaction, đẩy thông báo FCM bảo mật. |
@@ -59,7 +59,7 @@ flowchart LR
 ### Phân hệ 03 — Thiết Kế Cơ Sở Dữ Liệu PostgreSQL & Redis (`03-database-design/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
-| [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) | `TBL-*`<br>`V-OCR-EVAL-SANITIZED` | Sơ đồ ERD Mermaid, đặc tả cột & `CHECK` constraints PostgreSQL 16 cho 7 bảng, thứ tự khóa toàn hệ thống và DDL View ẩn danh cho Pandas. |
+| [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) | `TBL-*`<br>`V-OCR-EVAL-SANITIZED` | Sơ đồ ERD Mermaid, đặc tả 9 bảng PostgreSQL 16 (bao gồm `TBL-AUTH-TOKENS` & `TBL-OUTBOX-EVENTS`), thứ tự khóa và View giả danh cho Pandas. |
 | [`02.indexing-strategy.md`](03-database-design/02.indexing-strategy.md) | — | 10 Partial/Covering Indexes trọng yếu, quy tắc viết SQL SARGable cho múi giờ `Asia/Ho_Chi_Minh` và tuple cursor pagination. |
 | [`03.redis-data-structures.md`](03-database-design/03.redis-data-structures.md) | `REDIS-*` | Đặc tả key pattern, Lua script, TTL và cấu hình `noeviction` cho `REDIS-IDEM`, `REDIS-QUOTA-OCR`, `REDIS-RATE-LIMIT`, `REDIS-TOKEN-VERSION`, Streams. |
 
@@ -67,9 +67,9 @@ flowchart LR
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
 | [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) | — | Envelope JSON `ApiResponse<T>`, công thức `request_hash` (`OCR` & `MANUAL`), Optimistic Lock `version` / `If-Match`, và Bảng 30 mã lỗi chuẩn. |
-| [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) | `API-IAM-01..09`<br>`API-GRP-01..07`<br>`API-OCR-01..04`<br>`API-EXP-01..09`<br>`API-FEED-01..03`<br>`API-INT-01` | Đặc tả chi tiết toàn bộ **32 REST API public + 1 API nội bộ FastAPI** (Authority, Path, Request, Invariants, Response JSON mẫu). |
-| [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) | — | Schema payload và quy tắc xử lý Worker cho `stream:ocr:jobs`, `stream:fcm:events` và `/internal/ocr/extract` (`snake_case`). |
-| [`locketpay-postman-collection.json`](locketpay-postman-collection.json) | — | File Postman Collection v2.1 import dùng ngay để test toàn bộ 32 API public. |
+| [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) | `API-IAM-01..13`<br>`API-GRP-01..07`<br>`API-OCR-01..04`<br>`API-EXP-01..09`<br>`API-FEED-01..03`<br>`API-INT-01` | Đặc tả chi tiết toàn bộ **36 REST API public + 1 API nội bộ FastAPI** (Authority, Path, Request, Invariants, Response JSON mẫu). |
+| [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) | — | Schema payload Outbox & Redis Streams (`stream:ocr:jobs`, `stream:fcm:events`) và `/internal/ocr/extract` (`snake_case`). |
+| [`locketpay-postman-collection.json`](locketpay-postman-collection.json) | — | File Postman Collection v2.1 import dùng ngay để test toàn bộ 36 API public. |
 
 ### Phân hệ 05 — Kiến Trúc Tổng Thể, Máy Trạng Thái & Ma Trận Truy Vết (`05-architecture-fsm/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
@@ -86,6 +86,15 @@ flowchart LR
 | [`03.portals-and-screen-specifications.md`](06-frontend-architecture/03.portals-and-screen-specifications.md) | `FE-SCR-01..08` | Đặc tả 8 màn hình MVP và danh sách `API-*` gắn với từng màn hình. |
 | [`04.state-management-and-data-flow.md`](06-frontend-architecture/04.state-management-and-data-flow.md) | `FE-STATE-01..04` | Dio `QueuedInterceptor`, giữ `Idempotency-Key` khi retry mạng, polling backoff `45s` + silent FCM wakeup, `If-Match` Optimistic Lock. |
 | [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) | `FE-QA-01..05` | 5 kịch bản nghiệm thu bắt buộc trên thiết bị thật iOS/Android trước khi phát hành. |
+
+### Phân hệ 07 — Kiểm Thử, Bảo Mật, Vận Hành & Chỉ Số (`07-operations-and-quality/`)
+| File | Tiền Tố / Phạm Vi | Nội Dung Cốt Lõi |
+| :--- | :---: | :--- |
+| [`01.testing-strategy.md`](07-operations-and-quality/01.testing-strategy.md) | `Testing` | Test pyramid & 9 nhóm test backend bắt buộc (Auth, Authz, Concurrency, Idempotency, OCR, S3, Redis, FCM, DB). |
+| [`02.security-and-privacy.md`](07-operations-and-quality/02.security-and-privacy.md) | `Security` | Threat model, giới hạn bảo mật `90s` S3 URL được chấp nhận ở MVP, Consent Tầng 2 & dữ liệu Eval giả danh. |
+| [`03.deployment-and-operations.md`](07-operations-and-quality/03.deployment-and-operations.md) | `Ops` | Docker Compose, network, healthcheck, secrets, backup/restore PostgreSQL, Redis persistence, monitoring & rollback. |
+| [`04.error-recovery.md`](07-operations-and-quality/04.error-recovery.md) | `Recovery` | Transactional Outbox (`TBL-OUTBOX-EVENTS`), retry/DLQ, S3-DB Reconciliation Job & Disaster Recovery. |
+| [`05.success-metrics.md`](07-operations-and-quality/05.success-metrics.md) | `Metrics` | 8 chỉ số nghiệm thu sản phẩm (Accuracy, Latency p95, Correction Rate, Delivery Rate) & benchmark chi phí token. |
 
 ---
 
