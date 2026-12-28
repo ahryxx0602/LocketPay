@@ -19,8 +19,9 @@ flowchart LR
     B2 --> B4["04. API & Events\n(API-*, Streams, Postman)"]
     B3 --> B5["05. Architecture & FSM\n(6 Modules, TRN-*, Matrix)"]
     B4 --> B5
-    B4 --> B6["06. Frontend Mobile\n(FE-ARCH/DS/SCR/STATE/QA)"]
+    B4 --> B6["06. Mobile & Admin Web\n(FE-ARCH/DS/SCR/STATE/QA)"]
     B5 --> B6
+    B5 --> B7["07. Operations & Quality\n(Testing, Security, Ops, Recovery)"]
 ```
 
 ---
@@ -31,8 +32,8 @@ flowchart LR
 | :--- | :--- |
 | **Java Spring Boot Dev (2 người)** | 1. [`/AGENTS.md`](../AGENTS.md) (`ADR-01..08`) $\to$ 2. [`01.backend-architecture-and-fsm.md`](05-architecture-fsm/01.backend-architecture-and-fsm.md) $\to$ 3. [`02.bounded-contexts.md`](02-domain-model/02.bounded-contexts.md) & [`03.aggregate-roots.md`](02-domain-model/03.aggregate-roots.md) $\to$ 4. [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) & [`03.redis-data-structures.md`](03-database-design/03.redis-data-structures.md) $\to$ 5. [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) |
 | **Python AI / Data Dev (1 người)** | 1. [`04.ocr-and-expenses.md`](01-business-requirements/04.ocr-and-expenses.md) (`REQ-OCR-02..03`) $\to$ 2. [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) & [`API-INT-01`](04-api-and-events/02.endpoints-specification.md#api-int-01) $\to$ 3. [`V-OCR-EVAL-SANITIZED`](03-database-design/01.schema-and-erd.md#v-ocr-eval-sanitized) |
-| **Flutter & Native Dev (2 người)** | 1. Trọn bộ [`06-frontend-architecture/01..05`](06-frontend-architecture/01.frontend-architecture-and-standards.md) $\to$ 2. [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) & [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) $\to$ 3. [`locketpay-postman-collection.json`](locketpay-postman-collection.json) |
-| **QA & DevOps (1 người)** | 1. [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) $\to$ 2. Các tiêu chí `AC-*` trong `01-business-requirements/02..05` $\to$ 3. [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) $\to$ 4. [`01.backend-architecture-and-fsm.md`](05-architecture-fsm/01.backend-architecture-and-fsm.md) (`deploy/`) |
+| **Flutter & Native Dev (2 người)** | 1. Trọn bộ [`06-frontend-architecture/01..05`](06-frontend-architecture/01.frontend-architecture-and-standards.md) (`mobile/` & `admin-web/` tách biệt) $\to$ 2. [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) & [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) $\to$ 3. [`locketpay-postman-collection.json`](locketpay-postman-collection.json) |
+| **QA & DevOps (1 người)** | 1. [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) $\to$ 2. Các tiêu chí `AC-*` trong `01-business-requirements/02..06` $\to$ 3. [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) (`FE-QA-01..11`) $\to$ 4. Trọn bộ [`07-operations-and-quality/`](07-operations-and-quality/01.testing-strategy.md) |
 
 ---
 

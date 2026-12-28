@@ -1,9 +1,9 @@
 # LocketPay — Project Overview
 
-> [!WARNING]
-> **DEPRECATED / OUTDATED — DO NOT USE FOR IMPLEMENTATION:** This English draft reflects an earlier revision and has not yet been synchronized with the finalized architecture (`ADR-01..08`). Always use the **Vietnamese Single Source of Truth (SSOT)**: [`README.md`](README.md) and [`docs/`](docs/05-architecture-fsm/04.master-traceability-matrix.md).
+> [!NOTE]
+> **Single Source of Truth (SSOT — `ADR-08`):** This English overview is synchronized with [`README.md`](README.md). For detailed technical specifications, always refer to the **Vietnamese SSOT** in [`docs/`](docs/README.md), [`AGENTS.md`](AGENTS.md), and [`04.master-traceability-matrix.md`](docs/05-architecture-fsm/04.master-traceability-matrix.md). *(Legacy drafts under `docs/en/` are `DEPRECATED`.)*
 
-**Language:** [Tiếng Việt (SSOT)](README.md) | English (Outdated)
+**Language:** [Tiếng Việt (SSOT)](README.md) | English
 
 > **Summary:** A personal and small-group (Couples / Families) expense tracking application combining **AI OCR** (reading paper receipts and bank transfer screenshots) with a **Locket-style receipt sharing feed**. This document outlines the problem statement, user flows, 1-month MVP scope, and system architecture.
 
@@ -86,7 +86,7 @@ To ship a stable core product within **4 weeks**, features are strictly scoped:
 ### 3.2. Privacy Model for Couples & Families
 - **Safe by Default (`PRIVATE`):** Newly captured expenses are never automatically pushed to a group, preventing accidental exposure of personal spending.
 - **Separation via Multiple Small Groups:** A user can belong to both a *Couple* group and a *Family* group simultaneously. Only expenses explicitly assigned to a group appear in that group's Feed and Analytics.
-- **Access Revocation & Group Lifecycle:** When a member leaves a group, they immediately lose access to that group's Feed/Analytics and their shared expenses revert to `PRIVATE`. If a 2-member group drops to 1 member, it is **soft-deleted**; if an Admin leaves a 3–5 member group, admin rights automatically transfer to the earliest joined member.
+- **Access Revocation & Group Lifecycle:** When a member leaves or is kicked from a group, they immediately lose access to the group's Feed/Analytics and cannot request new image URLs (previously issued S3 Presigned URLs remain valid for up to `90 seconds` until TTL expiry per `ADR-04`), and their shared expenses revert to `PRIVATE`. If a 2-member group drops to 1 member, it is **soft-deleted**; if an Admin leaves a 3–5 member group, admin rights automatically transfer to the earliest joined member.
 
 ---
 
@@ -99,18 +99,22 @@ All backend services and data stores are containerized with **Docker Compose** o
 ```mermaid
 flowchart TB
     Mobile["Mobile App (Flutter)\n+ Native Share Sheet & ML Kit/Vision"]
-    Spring["Core Backend (Java Spring Boot)\nModular Monolith: Auth, Group, Expense, S3, FCM"]
+    AdminWeb["Admin Web Portal (Flutter Web)\nZero-Trust (CF Access / Tailscale VPN)"]
+    Caddy["Caddy Reverse Proxy\nAuto-TLS + Block /internal/*"]
+    Spring["Core Backend (Java Spring Boot)\nModular Monolith: Auth, Group, Expense, S3, FCM, Admin"]
     Python["AI & Data Service (Python)\nFastAPI (Clean + LLM) & Pandas (Eval/Dataset)"]
-    DB[("PostgreSQL\nCore Data + JSONB for AI")]
-    Redis[("Redis\nCache + Queue + Idempotency")]
-    S3[("AWS S3\nreceipts/ (Presigned URL)")]
+    DB[("PostgreSQL 16\n16 Tables + JSONB + Audit")]
+    Redis[("Redis 7 (noeviction)\nCache + Streams + Quota")]
+    S3[("AWS S3\nreceipts/ + Tombstone Ledger")]
 
-    Mobile <-- "REST API / Presigned URL" --> Spring
+    Mobile <-- "REST API / Presigned URL" --> Caddy
+    AdminWeb <-- "HTTPS + Cf-Access-Jwt" --> Caddy
+    Caddy --> Spring
     Mobile -. "Direct Image Upload / Fetch" .-> S3
     Spring <--> DB
     Spring <--> Redis
     Spring -- "Internal HTTP (Worker -> FastAPI)" --> Python
-    Python -- "Read History (Read-only)" --> DB
+    Python -. "Offline Pandas Eval only (profile: eval)" .-> DB
 ```
 
 ### 4.2. Tech Stack Summary
@@ -120,27 +124,34 @@ flowchart TB
 | **Mobile App** | **Flutter** | Cross-platform UI (iOS/Android), Camera, OCR confirmation screen, Group Feed, Analytics. |
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Receives receipt images shared directly from banking apps into LocketPay. |
 | **Core Backend** | **Java 21 + Spring Boot 3 (Bounded Context Maven Multi-Module)** | Organized into `shared-kernel` + 4 `context-*` modules (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, with 4-layer Clean Hexagonal architecture inside each context. |
-| **AI & Data Service** | **Python (FastAPI + Pydantic + Pandas)** | **Runtime:** Cleans OCR text, calls LLM, validates JSON Schema. **Offline:** Uses **Pandas** to evaluate OCR accuracy & export datasets. |
-| **Database** | **PostgreSQL** | Stores core business data and `JSONB` pairs (`raw_ocr_json`, `user_corrected_json`) for AI improvement. |
-| **Cache & Queue** | **Redis** | Stores `Idempotency-Key`, caches S3 Presigned URLs for Group Feeds, and manages async OCR jobs. |
-| **Object Storage** | **AWS S3** | Stores receipt images at `receipts/{user_id}/{uuid}.webp`, accessed securely via short-lived Presigned URLs. |
-| **Push Notifications** | **Firebase Cloud Messaging (FCM)** | Delivers push notifications when new bills are shared to a group or receive reactions. |
-| **Infrastructure** | **VPS + Docker Compose** | Hosts Spring Boot, Python FastAPI, PostgreSQL, Redis, and Reverse Proxy (Nginx/Caddy). |
+| **AI & Data Service** | **Python 3.11+ (FastAPI + Pydantic + Pandas)** | **Runtime:** Cleans OCR text, calls LLM, validates JSON Schema. **Offline:** Uses **Pandas** on pseudonymized metrics (`V_OCR_EVAL_SANITIZED`) to evaluate per-bank OCR accuracy. |
+| **Database** | **PostgreSQL 16** | Stores 16 core/operational tables (including Transactional Outbox, OCR DLQ, Recon Jobs, Audit Logs, Deletion Tombstones) and `JSONB` for AI. |
+| **Cache & Queue** | **Redis 7** (`noeviction`) | Stores `Idempotency-Key`, `token_version` (2-layer sync + Outbox), Rate Limits, OCR Quota `30/10`, and Redis Streams. |
+| **Object Storage** | **AWS S3** | Stores receipts at `receipts/{user_id}/{uuid}.webp` (local HMAC Presigned URLs `60–90s`) & an independent External Tombstone Ledger bucket. |
+| **Push Notifications** | **Firebase Cloud Messaging (FCM)** | Delivers privacy-safe push notifications (no `amount`/`merchant`/image URLs) with delivery status logging. |
+| **Admin Web Portal** | **Flutter Web (`admin-web/`)** | Isolated from `mobile/`, protected via Zero-Trust (Cloudflare Access / Tailscale): Outbox/OCR DLQ, S3 Recon, fail-closed Kill-Switch, AI Cost & Eval, User Moderation, Audit Logs & System Health. |
+| **Infrastructure** | **VPS + Docker Compose** | Hosts `spring-core`, `python-ai`, `admin-web`, `postgres`, `redis`, and Reverse Proxy (`caddy`). |
 
 ### 4.3. Key Engineering Decisions
 
 1. **Why 2-Tier Hybrid AI OCR instead of sending raw images straight to LLMs?**
-   - *Tier 1 (Ultra-low cost):* The phone extracts raw text for free via ML Kit / Apple Vision $\to$ Python FastAPI cleans noise and normalizes Vietnamese currency/date formats (`50k`, `50.000đ`) $\to$ sends text to a lightweight LLM (`Gemini Flash-Lite` / `GPT-4o-mini`) for JSON extraction. This reduces **70–90% of token costs**.
-   - *Tier 2 (Fallback):* Compressed images are sent to a Multimodal LLM only when extracted text is incomplete or the receipt layout is blurry/complex.
-2. **Why use Presigned URLs with AWS S3?**
-   - Mobile uploads and fetches images directly with S3 using short-lived **Presigned URLs** (offloading media bandwidth from the backend), while the backend strictly enforces `PRIVATE`/`GROUP` permissions before issuing URLs.
+   - *Tier 1 (Ultra-low cost):* The phone extracts raw text for free via ML Kit / Apple Vision $\to$ Python FastAPI cleans noise, masks basic account/phone patterns, and normalizes Vietnamese currency/date formats (`50k`, `50.000đ`) $\to$ sends text to a lightweight LLM (`Gemini Flash-Lite` / `GPT-4o-mini`) for JSON extraction. This targets an **estimated 70–90% reduction in token costs** *(to be benchmarked in Phase 4 against direct multimodal image calls)*.
+   - *Tier 2 (Fallback):* Compressed images are sent to a Multimodal LLM only when extracted text is incomplete/complex, **the user has opted into `tier2_multimodal_consent_at`**, and the **fail-closed Kill-Switch (`TBL-SYSTEM-CONFIGS`)** is enabled.
+2. **Why use local HMAC Presigned URLs with AWS S3?**
+   - Mobile uploads and fetches images directly with S3 using short-lived **Presigned URLs** (`60s–90s`, never cached in Redis to prevent post-leave leakage), offloading media bandwidth from the backend while enforcing `PRIVATE`/`GROUP` permissions on every request.
 3. **Why persist both `raw_ocr_json` and `user_corrected_json` in PostgreSQL?**
    - Every time a user fixes a misread amount or category, the system captures labeled ground-truth data (*human-in-the-loop*).
-   - Using **Pandas**, the AI/Data pipeline measures per-bank accuracy, identifies recurring parsing failures, and exports clean `JSONL` datasets for prompt refinement or future fine-tuning.
+   - Using **Pandas**, the AI/Data pipeline reads the **minimized & pseudonymized** `V_OCR_EVAL_SANITIZED` view (numeric/enum/diff metrics and `occurred_month`, `180-day` retention, zero PII) to measure per-bank accuracy and refine Tier 1 prompts *(raw text export for fine-tuning is deferred to Phase 2 with dedicated opt-in/masking)*.
 
 ---
 
-## 5. Technical Documentation (`docs/en/`)
-- [MVP Functional Requirements](docs/en/01-business-requirements/01.functional-requirements.md)
-- [System Architecture & Code Structure (Backend / AI / Mobile / Deploy)](docs/en/05-architecture-fsm/01.backend-architecture-and-fsm.md)
-- [PostgreSQL Database Design & ERD](docs/en/03-database-design/01.schema-and-erd.md)
+## 5. Technical Documentation (Vietnamese SSOT — `docs/`)
+> **Start here:** See [`docs/README.md`](docs/README.md) and [`AGENTS.md`](AGENTS.md) (`ADR-01..08`). *(Note: `docs/en/` is deprecated and kept only for historical reference.)*
+
+- **Business Requirements:** [`01-business-requirements/`](docs/01-business-requirements/00.index.md)
+- **Domain Model & Events:** [`02-domain-model/`](docs/02-domain-model/01.ubiquitous-language.md)
+- **Database & Redis:** [`03-database-design/`](docs/03-database-design/01.schema-and-erd.md)
+- **API, Events & Postman:** [`02.endpoints-specification.md`](docs/04-api-and-events/02.endpoints-specification.md) | [`locketpay-postman-collection.json`](docs/locketpay-postman-collection.json)
+- **Architecture, FSM & Traceability:** [`04.master-traceability-matrix.md`](docs/05-architecture-fsm/04.master-traceability-matrix.md)
+- **Frontend Mobile & Admin Web:** [`06-frontend-architecture/`](docs/06-frontend-architecture/01.frontend-architecture-and-standards.md)
+- **Testing, Security, Operations & Metrics:** [`07-operations-and-quality/`](docs/07-operations-and-quality/01.testing-strategy.md)

@@ -83,7 +83,7 @@ flowchart LR
 ### 3.2. Mô hình Quyền riêng tư cho Cặp đôi & Gia đình
 - **Mặc định an toàn (`PRIVATE`):** Mọi giao dịch mới tạo không bao giờ tự động đẩy lên nhóm, tránh lộ chi tiêu cá nhân nếu chụp nhầm.
 - **Tách luồng bằng nhiều nhóm nhỏ:** Một người dùng có thể tham gia đồng thời nhóm *Vợ chồng* và nhóm *Gia đình*. Chỉ giao dịch gán vào nhóm nào mới hiện trên Feed và Thống kê của nhóm đó.
-- **Thu hồi quyền & Vòng đời nhóm:** Khi thành viên rời nhóm, người đó lập tức mất quyền xem Feed/Thống kê nhóm và giao dịch của họ tự động chuyển về `PRIVATE`. Nếu nhóm 2 người còn 1 người thì tự động **đóng mềm nhóm**; nếu nhóm 3–5 người mà trưởng nhóm rời thì tự động **chuyển quyền Admin** cho thành viên vào sớm nhất.
+- **Thu hồi quyền & Vòng đời nhóm:** Khi thành viên rời nhóm, người đó lập tức mất quyền xem Feed/Thống kê nhóm, không thể lấy URL ảnh mới (URL S3 đã cấp trước đó còn hiệu lực tối đa `90 giây` theo `ADR-04`) và giao dịch của họ tự động chuyển về `PRIVATE`. Nếu nhóm 2 người còn 1 người thì tự động **đóng mềm nhóm**; nếu nhóm 3–5 người mà trưởng nhóm rời thì tự động **chuyển quyền Admin** cho thành viên vào sớm nhất.
 
 ---
 
@@ -96,13 +96,17 @@ Toàn bộ hệ thống backend và dữ liệu được đóng gói bằng **Do
 ```mermaid
 flowchart TB
     Mobile["Mobile App (Flutter)\n+ Native Share Sheet & ML Kit/Vision"]
-    Spring["Core Backend (Java Spring Boot)\nModular Monolith: Auth, Group, Expense, S3, FCM"]
+    AdminWeb["Admin Web Portal (Flutter Web)\nZero-Trust (CF Access / Tailscale VPN)"]
+    Caddy["Caddy Reverse Proxy\nAuto-TLS + Chặn /internal/*"]
+    Spring["Core Backend (Java Spring Boot)\nModular Monolith: Auth, Group, Expense, S3, FCM, Admin"]
     Python["AI & Data Service (Python)\nFastAPI (Clean + LLM) & Pandas (Eval/Dataset)"]
-    DB[("PostgreSQL\nCore Data + JSONB cho AI")]
-    Redis[("Redis\nCache + Queue + Idempotency")]
-    S3[("AWS S3\nreceipts/ (Presigned URL)")]
+    DB[("PostgreSQL 16\n16 Bảng + JSONB + Audit")]
+    Redis[("Redis 7 (noeviction)\nCache + Streams + Quota")]
+    S3[("AWS S3\nreceipts/ + Tombstone Ledger")]
 
-    Mobile <-- "REST API / Presigned URL" --> Spring
+    Mobile <-- "REST API / Presigned URL" --> Caddy
+    AdminWeb <-- "HTTPS + Cf-Access-Jwt" --> Caddy
+    Caddy --> Spring
     Mobile -. "Upload / Tải ảnh trực tiếp" .-> S3
     Spring <--> DB
     Spring <--> Redis
@@ -118,23 +122,23 @@ flowchart TB
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Tiếp nhận ảnh biên lai chia sẻ trực tiếp từ app ngân hàng vào LocketPay. |
 | **Core Backend** | **Java 21 + Spring Boot 3 (Maven Multi-Module theo Bounded Context)** | Tổ chức theo `shared-kernel` + 4 `context-*` (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, áp dụng Clean Hexagonal 4 tầng bên trong mỗi context. |
 | **AI & Data Service** | **Python (FastAPI + Pydantic + Pandas)** | **Runtime:** Làm sạch text OCR, gọi LLM, validate JSON Schema. **Offline:** Dùng **Pandas** đọc metrics ẩn danh đánh giá độ chính xác OCR theo ngân hàng. |
-| **Database** | **PostgreSQL** | Lưu dữ liệu nghiệp vụ và 2 cột `JSONB` (`raw_ocr_json`, `user_corrected_json`) phục vụ cải thiện AI. |
-| **Cache & Queue** | **Redis** | Lưu `Idempotency-Key`, `token_version`, Rate Limit, Quota OCR và hàng đợi Redis Streams. |
-| **Object Storage** | **AWS S3** | Lưu trữ ảnh hóa đơn tại `receipts/{user_id}/{uuid}.webp`, truy cập an toàn qua Presigned URL ngắn hạn. |
-| **Push Notification** | **Firebase Cloud Messaging (FCM)** | Gửi thông báo đẩy khi có bill mới chia sẻ vào nhóm hoặc có reaction mới. |
-| **Admin Web Portal** | **Flutter Web (`admin-web/`)** | Giao diện quản trị (Outbox/DLQ, AI Eval Dashboard, User Moderation), build tĩnh qua `nginx:alpine` + Caddy. |
+| **Database** | **PostgreSQL 16** | Lưu 16 bảng nghiệp vụ/vận hành (bao gồm Outbox, OCR DLQ, Recon Jobs, Audit Logs, Deletion Tombstones) và `JSONB` cho AI. |
+| **Cache & Queue** | **Redis 7** (`noeviction`) | Lưu `Idempotency-Key`, `token_version` (2-layer sync + Outbox), Rate Limit, Quota OCR `30/10` và Redis Streams. |
+| **Object Storage** | **AWS S3** | Lưu ảnh hóa đơn `receipts/{user_id}/{uuid}.webp` (Presigned URL ký local HMAC `60–90s`) & External Tombstone Ledger độc lập. |
+| **Push Notification** | **Firebase Cloud Messaging (FCM)** | Gửi thông báo đẩy bảo mật (không chứa `amount`/`merchant`/URL ảnh) kèm theo dõi trạng thái gửi. |
+| **Admin Web Portal** | **Flutter Web (`admin-web/`)** | Ứng dụng tách biệt `mobile/`, bảo vệ bằng Zero-Trust (Cloudflare Access / Tailscale): Outbox/OCR DLQ, S3 Recon, Kill-Switch fail-closed, AI Cost & Eval, User Moderation, Audit Logs & System Health. |
 | **Hạ tầng** | **VPS + Docker Compose** | Chạy toàn bộ Spring Boot, Python FastAPI, Admin Web, PostgreSQL, Redis và Reverse Proxy (Caddy). |
 
 ### 4.3. Các quyết định kỹ thuật trọng tâm
 
 1. **Tại sao dùng Hybrid AI OCR 2 tầng thay vì gửi thẳng ảnh lên LLM?**
    - *Tầng 1 (Chi phí cực thấp):* Điện thoại dùng ML Kit / Apple Vision bóc text thô miễn phí $\to$ Python FastAPI làm sạch nhiễu, mask regex STK/SĐT cơ bản, chuẩn hóa tiền tệ VNĐ (`50k`, `50.000đ`) và ngày giờ $\to$ gọi LLM siêu nhẹ (`Gemini Flash-Lite` / `GPT-4o-mini`) để trả JSON. Cách này **ước tính mục tiêu giảm 70–90% chi phí token** *(cần benchmark thực tế trong Phase 4 so với phương án gửi ảnh trực tiếp lên Multimodal LLM)*.
-   - *Tầng 2 (Fallback):* Chỉ khi text quá thiếu hoặc hóa đơn mờ/nhiều cột phức tạp **và người dùng đã bật `tier2_multimodal_consent_at`** mới gửi ảnh đã nén lên Multimodal LLM.
-2. **Tại sao dùng Presigned URL với AWS S3?**
-   - Mobile upload và tải ảnh trực tiếp với S3 qua **Presigned URL** ngắn hạn (không đi qua server backend để tránh nghẽn băng thông), đồng thời backend kiểm tra chặt quyền `PRIVATE`/`GROUP` trước khi cấp link.
+   - *Tầng 2 (Fallback):* Chỉ khi text quá thiếu hoặc hóa đơn mờ/nhiều cột phức tạp, **người dùng đã bật `tier2_multimodal_consent_at`** và **Kill-Switch (`TBL-SYSTEM-CONFIGS`, fail-closed)** đang mở mới gửi ảnh đã nén lên Multimodal LLM.
+2. **Tại sao dùng Presigned URL ký local HMAC với AWS S3?**
+   - Mobile upload và tải ảnh trực tiếp với S3 qua **Presigned URL** ngắn hạn (`60s–90s`, không cache URL trên Redis để tránh lộ sau khi rời nhóm) nhằm giảm tải băng thông cho server backend.
 3. **Tại sao lưu song song `raw_ocr_json` và `user_corrected_json` trong PostgreSQL?**
    - Mỗi lần người dùng sửa số tiền hoặc danh mục do AI nhận diện nhầm, hệ thống có ngay dữ liệu gán nhãn thực tế (*human-in-the-loop*).
-   - Đội AI/Data dùng **Pandas** đọc View ẩn danh `V_OCR_EVAL_SANITIZED` (chỉ chứa metrics số/enum/diff, không lộ PII) để đo tỷ lệ chính xác theo từng mẫu biên lai ngân hàng Việt Nam và tối ưu prompt Tầng 1 *(việc xuất text phục vụ fine-tuning được dời sang Phase 2 kèm cơ chế opt-in/masking riêng)*.
+   - Đội AI/Data dùng **Pandas** đọc View đã giảm thiểu và giả danh hóa `V_OCR_EVAL_SANITIZED` (chỉ chứa metrics số/enum/diff & `occurred_month`, retention `180 ngày`, không lộ PII) để đo tỷ lệ chính xác theo ngân hàng và tối ưu prompt Tầng 1 *(việc xuất text phục vụ fine-tuning được dời sang Phase 2 kèm cơ chế opt-in/masking riêng)*.
 
 ---
 
