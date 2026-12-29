@@ -1,6 +1,6 @@
 # Mục Lục & Hướng Dẫn Cấu Trúc Tài Liệu Kỹ Thuật LocketPay (`docs/README.md`)
 
-> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 7 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 Flutter/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.  
+> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 7 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 React Native/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.
 > *(Lưu ý: Thư mục `docs/en/` là bản nháp cũ đã gắn nhãn `DEPRECATED`, tuyệt đối không dùng để code).*
 
 ---
@@ -32,7 +32,7 @@ flowchart LR
 | :--- | :--- |
 | **Java Spring Boot Dev (2 người)** | 1. [`/AGENTS.md`](../AGENTS.md) (`ADR-01..08`) $\to$ 2. [`01.backend-architecture-and-fsm.md`](05-architecture-fsm/01.backend-architecture-and-fsm.md) $\to$ 3. [`02.bounded-contexts.md`](02-domain-model/02.bounded-contexts.md) & [`03.aggregate-roots.md`](02-domain-model/03.aggregate-roots.md) $\to$ 4. [`01.schema-and-erd.md`](03-database-design/01.schema-and-erd.md) & [`03.redis-data-structures.md`](03-database-design/03.redis-data-structures.md) $\to$ 5. [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) |
 | **Python AI / Data Dev (1 người)** | 1. [`04.ocr-and-expenses.md`](01-business-requirements/04.ocr-and-expenses.md) (`REQ-OCR-02..03`) $\to$ 2. [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) & [`API-INT-01`](04-api-and-events/02.endpoints-specification.md#api-int-01) $\to$ 3. [`V-OCR-EVAL-SANITIZED`](03-database-design/01.schema-and-erd.md#v-ocr-eval-sanitized) |
-| **Flutter & Native Dev (2 người)** | 1. Trọn bộ [`06-frontend-architecture/01..05`](06-frontend-architecture/01.frontend-architecture-and-standards.md) (`mobile/` & `admin-web/` tách biệt) $\to$ 2. [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) & [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) $\to$ 3. [`locketpay-postman-collection.json`](locketpay-postman-collection.json) |
+| **React Native, React Web & Native Dev (2 người)** | 1. Trọn bộ [`06-frontend-architecture/01..05`](06-frontend-architecture/01.frontend-architecture-and-standards.md) (`mobile/` & `admin-web/` tách biệt) $\to$ 2. [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) & [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) $\to$ 3. [`locketpay-postman-collection.json`](locketpay-postman-collection.json) |
 | **QA & DevOps (1 người)** | 1. [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) $\to$ 2. Các tiêu chí `AC-*` trong `01-business-requirements/02..06` $\to$ 3. [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) (`FE-QA-01..11`) $\to$ 4. Trọn bộ [`07-operations-and-quality/`](07-operations-and-quality/01.testing-strategy.md) |
 
 ---
@@ -80,13 +80,13 @@ flowchart LR
 | [`02.expense-and-group-state-machine.md`](05-architecture-fsm/02.expense-and-group-state-machine.md) | `TRN-00..12` | Sơ đồ `stateDiagram-v2` và đặc tả Pre/Post-conditions cho 13 bước chuyển trạng thái của `Expense`, `Visibility` và `Group`. |
 | [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) | Toàn bộ 155+ mã ID | **Trái tim của bộ tài liệu:** Ma trận ánh xạ 2 chiều không đứt gãy từ `GOAL/REQ/AC` tới `ACTOR`, `AGG/EVT`, `TBL/REDIS`, `API`, `TRN` và `FE`. |
 
-### Phân hệ 06 — Kiến Trúc Giao Diện Mobile Flutter & Native (`06-frontend-architecture/`)
+### Phân hệ 06 — Kiến Trúc Giao Diện React Native Mobile, React Web & Native (`06-frontend-architecture/`)
 | File | Tiền Tố Mã | Nội Dung Cốt Lõi |
 | :--- | :---: | :--- |
-| [`01.frontend-architecture-and-standards.md`](06-frontend-architecture/01.frontend-architecture-and-standards.md) | `FE-ARCH-01..04` | Tổ chức Feature-First, cầu nối iOS Swift Share Extension (App Group) / Android Share Intent, `flutter_secure_storage`, POC nén WebP. |
+| [`01.frontend-architecture-and-standards.md`](06-frontend-architecture/01.frontend-architecture-and-standards.md) | `FE-ARCH-01..04` | Tổ chức Feature-First React Native, cầu nối iOS Swift Share Extension (App Group) / Android Share Intent, Keychain/Keystore secure storage, POC nén WebP. |
 | [`02.ui-ux-design-system-and-stitch.md`](06-frontend-architecture/02.ui-ux-design-system-and-stitch.md) | `FE-DS-01..03` | Bảng màu Emerald/Indigo/Slate, Typography `tabular-nums` cho tiền tệ VNĐ, 6 Category và 5 Emoji Reaction chuẩn. |
 | [`03.portals-and-screen-specifications.md`](06-frontend-architecture/03.portals-and-screen-specifications.md) | `FE-SCR-01..11` | Đặc tả 8 màn hình Mobile MVP (`FE-SCR-01..08`) + 3 màn hình Admin Web (`FE-SCR-09..11`). |
-| [`04.state-management-and-data-flow.md`](06-frontend-architecture/04.state-management-and-data-flow.md) | `FE-STATE-01..04` | Dio `QueuedInterceptor`, giữ `Idempotency-Key` khi retry mạng, polling backoff `45s` + silent FCM wakeup, `If-Match` Optimistic Lock. |
+| [`04.state-management-and-data-flow.md`](06-frontend-architecture/04.state-management-and-data-flow.md) | `FE-STATE-01..04` | Serialize refresh request, giữ `Idempotency-Key` khi retry mạng, polling backoff `45s` + silent FCM wakeup, `If-Match` Optimistic Lock. |
 | [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) | `FE-QA-01..05` | 5 kịch bản nghiệm thu bắt buộc trên thiết bị thật iOS/Android trước khi phát hành. |
 
 ### Phân hệ 07 — Kiểm Thử, Bảo Mật, Vận Hành & Chỉ Số (`07-operations-and-quality/`)

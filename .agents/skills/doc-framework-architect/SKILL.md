@@ -5,7 +5,7 @@ description: >-
   Activate whenever adding or modifying business requirements (GOAL-*, ACTOR-*, REQ-*, AC-*),
   domain models (AGG-*, EVT-*), PostgreSQL tables/views (TBL-*, V-OCR-EVAL-SANITIZED),
   Redis structures (REDIS-*), REST/internal APIs (API-*), FSM transitions (TRN-*),
-  or Flutter screens/flows (FE-*), to place specs at exact coordinates and synchronize
+  or React Native mobile / React Web screens and flows (FE-*), to place specs at exact coordinates and synchronize
   the Master Traceability Matrix and Postman Collection.
 ---
 

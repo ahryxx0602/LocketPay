@@ -95,8 +95,8 @@ Toàn bộ hệ thống backend và dữ liệu được đóng gói bằng **Do
 
 ```mermaid
 flowchart TB
-    Mobile["Mobile App (Flutter)\n+ Native Share Sheet & ML Kit/Vision"]
-    AdminWeb["Admin Web Portal (Flutter Web)\nZero-Trust (CF Access / Tailscale VPN)"]
+    Mobile["Mobile App (React Native + TypeScript)\n+ Native Share Sheet & ML Kit/Vision"]
+    AdminWeb["Admin Web Portal (React + TypeScript)\nZero-Trust (CF Access / Tailscale VPN)"]
     Caddy["Caddy Reverse Proxy\nAuto-TLS + Chặn /internal/*"]
     Spring["Core Backend (Java Spring Boot)\nModular Monolith: Auth, Group, Expense, S3, FCM, Admin"]
     Python["AI & Data Service (Python)\nFastAPI (Clean + LLM) & Pandas (Eval/Dataset)"]
@@ -118,7 +118,7 @@ flowchart TB
 
 | Thành phần | Công nghệ | Vai trò chính trong hệ thống |
 | :--- | :--- | :--- |
-| **Mobile App** | **Flutter** | Giao diện đa nền tảng (iOS/Android), Camera, màn hình xác nhận OCR, Feed nhóm, Thống kê. |
+| **Mobile App** | **React Native + TypeScript** | Giao diện đa nền tảng (iOS/Android), Camera, màn hình xác nhận OCR, Feed nhóm, Thống kê. |
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Tiếp nhận ảnh biên lai chia sẻ trực tiếp từ app ngân hàng vào LocketPay. |
 | **Core Backend** | **Java 21 + Spring Boot 3 (Maven Multi-Module theo Bounded Context)** | Tổ chức theo `shared-kernel` + 4 `context-*` (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, áp dụng Clean Hexagonal 4 tầng bên trong mỗi context. |
 | **AI & Data Service** | **Python (FastAPI + Pydantic + Pandas)** | **Runtime:** Làm sạch text OCR, gọi LLM, validate JSON Schema. **Offline:** Dùng **Pandas** đọc metrics ẩn danh đánh giá độ chính xác OCR theo ngân hàng. |
@@ -126,7 +126,7 @@ flowchart TB
 | **Cache & Queue** | **Redis 7** (`noeviction`) | Lưu `Idempotency-Key`, `token_version` (2-layer sync + Outbox), Rate Limit, Quota OCR `30/10` và Redis Streams. |
 | **Object Storage** | **AWS S3** | Lưu ảnh hóa đơn `receipts/{user_id}/{uuid}.webp` (Presigned URL ký local HMAC `60–90s`) & External Tombstone Ledger độc lập. |
 | **Push Notification** | **Firebase Cloud Messaging (FCM)** | Gửi thông báo đẩy bảo mật (không chứa `amount`/`merchant`/URL ảnh) kèm theo dõi trạng thái gửi. |
-| **Admin Web Portal** | **Flutter Web (`admin-web/`)** | Ứng dụng tách biệt `mobile/`, bảo vệ bằng Zero-Trust (Cloudflare Access / Tailscale): Outbox/OCR DLQ, S3 Recon, Kill-Switch fail-closed, AI Cost & Eval, User Moderation, Audit Logs & System Health. |
+| **Admin Web Portal** | **React + TypeScript (`admin-web/`)** | Ứng dụng web tách biệt `mobile/`, bảo vệ bằng Zero-Trust (Cloudflare Access / Tailscale): Outbox/OCR DLQ, S3 Recon, Kill-Switch fail-closed, AI Cost & Eval, User Moderation, Audit Logs & System Health. |
 | **Hạ tầng** | **VPS + Docker Compose** | Chạy toàn bộ Spring Boot, Python FastAPI, Admin Web, PostgreSQL, Redis và Reverse Proxy (Caddy). |
 
 ### 4.3. Các quyết định kỹ thuật trọng tâm
@@ -150,6 +150,6 @@ flowchart TB
 - **Cơ sở dữ liệu (`03-database-design/`):** [PostgreSQL & ERD](docs/03-database-design/01.schema-and-erd.md) | [Chiến lược Index](docs/03-database-design/02.indexing-strategy.md) | [Cấu trúc Redis](docs/03-database-design/03.redis-data-structures.md)
 - **API & Sự kiện (`04-api-and-events/`):** [Quy ước & Mã lỗi](docs/04-api-and-events/01.api-conventions-and-errors.md) | [Đặc tả REST API](docs/04-api-and-events/02.endpoints-specification.md) | [Hợp đồng Events & Streams](docs/04-api-and-events/03.event-message-contracts.md) | [Postman Collection JSON](docs/locketpay-postman-collection.json)
 - **Kiến trúc, FSM & Truy vết (`05-architecture-fsm/`):** [Kiến trúc Backend](docs/05-architecture-fsm/01.backend-architecture-and-fsm.md) | [Máy Trạng Thái](docs/05-architecture-fsm/02.expense-and-group-state-machine.md) | [Ma trận Truy vết Tổng thể](docs/05-architecture-fsm/04.master-traceability-matrix.md)
-- **Frontend Mobile & Admin Web (`06-frontend-architecture/`):** [Kiến trúc Flutter](docs/06-frontend-architecture/01.frontend-architecture-and-standards.md) | [Design System](docs/06-frontend-architecture/02.ui-ux-design-system-and-stitch.md) | [Màn hình MVP & Admin](docs/06-frontend-architecture/03.portals-and-screen-specifications.md) | [State & Data Flow](docs/06-frontend-architecture/04.state-management-and-data-flow.md) | [QA Checklist](docs/06-frontend-architecture/05.frontend-verification-and-qa-checklist.md)
+- **Frontend Mobile & Admin Web (`06-frontend-architecture/`):** [Kiến trúc React Native và React Web](docs/06-frontend-architecture/01.frontend-architecture-and-standards.md) | [Design System](docs/06-frontend-architecture/02.ui-ux-design-system-and-stitch.md) | [Màn hình MVP & Admin](docs/06-frontend-architecture/03.portals-and-screen-specifications.md) | [State & Data Flow](docs/06-frontend-architecture/04.state-management-and-data-flow.md) | [QA Checklist](docs/06-frontend-architecture/05.frontend-verification-and-qa-checklist.md)
 - **Kiểm thử, Bảo mật, Vận hành & Chỉ số (`07-operations-and-quality/`):** [Testing Strategy](docs/07-operations-and-quality/01.testing-strategy.md) | [Security & Privacy](docs/07-operations-and-quality/02.security-and-privacy.md) | [Deployment & Ops](docs/07-operations-and-quality/03.deployment-and-operations.md) | [Error Recovery](docs/07-operations-and-quality/04.error-recovery.md) | [Success Metrics](docs/07-operations-and-quality/05.success-metrics.md)
 - **Báo cáo Review & Changelog (`docs/reviews/`):** [Documentation Review](docs/reviews/LOCKETPAY-DOCUMENTATION-REVIEW.md) | [Documentation Changelog](docs/reviews/LOCKETPAY-DOCUMENTATION-CHANGELOG.md)

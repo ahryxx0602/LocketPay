@@ -1,6 +1,6 @@
 # LocketPay — Quy Chuẩn Kiến Trúc, Tọa Độ Tài Liệu & Hướng Dẫn AI Agent (`AGENTS.md`)
 
-Tài liệu này là **Hiến chương Kỹ thuật dùng chung** cho toàn bộ thành viên trong nhóm (**2 Java Spring Boot + 1 Python AI/Data + 2 Flutter/Native + 1 QA/DevOps**) và được nạp tự động cho mọi AI Coding Assistant (Antigravity, Cursor, Claude Code, GitHub Copilot).
+Tài liệu này là **Hiến chương Kỹ thuật dùng chung** cho toàn bộ thành viên trong nhóm (**2 Java Spring Boot + 1 Python AI/Data + 2 React Native/Native + 1 QA/DevOps**) và được nạp tự động cho mọi AI Coding Assistant (Antigravity, Cursor, Claude Code, GitHub Copilot).
 
 ---
 
@@ -8,8 +8,8 @@ Tài liệu này là **Hiến chương Kỹ thuật dùng chung** cho toàn bộ
 
 - **`backend-core/` (Java 21 + Spring Boot 3 — Maven 6 Sub-modules):** `shared-kernel`, `context-identity`, `context-group`, `context-expense-ocr`, `context-feed-media`, và `locketpay-start` (Composition Root, Security, Flyway SQL, Cross-context ACL Facades).
 - **`ai-service/` (Python 3.11+ — FastAPI + Pydantic + Pandas):** Runtime nội bộ `POST /internal/ocr/extract` (`expose: ["8000"]`, `1` Uvicorn worker, không mở port ra internet) xử lý Hybrid OCR 2 tầng; Offline `eval/` chạy trên máy dev/CI (hoặc VPS `>= 8GB RAM`) dưới Docker `profile: ["eval"]`.
-- **`mobile/` (Flutter + Swift Share Extension + Kotlin Share Intent):** Kiến trúc Feature-First (`core/`, `features/`), On-device ML Kit / Apple Vision, nén WebP `< 2MB`, Dio `QueuedInterceptor`.
-- **`admin-web/` (Flutter Web Admin Portal):** Tái sử dụng Dart/Dio cho giao diện quản trị (`Outbox`/`DLQ`, AI Eval Dashboard, User Moderation), build tĩnh chạy container Nginx nhẹ (`<= 64MB RAM`) hoặc qua `caddy`.
+- **`mobile/` (React Native + TypeScript + Swift Share Extension + Kotlin Share Intent):** Kiến trúc Feature-First (`src/core/`, `src/features/`), On-device ML Kit / Apple Vision, nén WebP `< 2MB`, lớp HTTP dùng chung có cơ chế serialize refresh token.
+- **`admin-web/` (React + TypeScript Web Admin Portal):** Ứng dụng web độc lập với `mobile/`, dùng chung hợp đồng API và có thể chia sẻ kiểu dữ liệu TypeScript; build tĩnh chạy container Nginx nhẹ (`<= 64MB RAM`) hoặc qua `caddy`.
 - **`deploy/` (VPS `>= 4GB RAM` + Docker Compose + Caddy):** Chạy `caddy`, `spring-core`, `python-ai`, `admin-web`, `postgres` (PG 16), `redis` (Redis 7 `appendonly yes` + `maxmemory-policy noeviction`).
 
 ---
@@ -38,7 +38,7 @@ Mọi PR, thiết kế và đoạn code sinh bởi AI **BẮT BUỘC** tuân th�
    - Mọi API Auth (`login`, `google`, `refresh`, `verify-email`, `reset-password`) đều kiểm tra `users.status == 'ACTIVE'` (`403 AUTH_ACCOUNT_SUSPENDED`). `API-IAM-04` (`refresh`) khóa `users FOR UPDATE -> refresh_tokens FOR UPDATE`.
    - **Nguồn sự thật & Thu hồi phiên 2 lớp:** PostgreSQL (`users.status`, `users.token_version`) là SSOT. Khi thu hồi phiên (`EVT-01`), thực thi **synchronous post-commit invalidation** lên `REDIS-TOKEN-VERSION` (`auth:tv:{user_id}` bằng Lua monotonic guard `new_ver > cur_ver`) kết hợp Outbox `EVT-01` làm recovery nếu Redis lỗi (SLA recovery `<= 5s`). Nếu Redis unavailable/miss, `JwtFilter` fallback đọc trực tiếp PostgreSQL (fail-closed). Các endpoint nhạy cảm (`/api/v1/admin/**`, `DELETE/PATCH /users/me`, `logout`, `visibility`, `image-url`) luôn xác minh DB trực tiếp.
    - `admin-web/` và `/api/v1/admin/**` bảo vệ qua **Cloudflare Access / Tailscale VPN** kèm xác minh JWT `Cf-Access-Jwt-Assertion` tại origin (chặn bypass trực tiếp origin IP), bootstrap Admin đầu tiên qua secret runtime (cấm hardcode credential), bảo vệ không khóa/xóa `SYSTEM_ADMIN` cuối cùng, và ghi `TBL-ADMIN-AUDIT-LOGS` (append-only DB permissions) cho cả thao tác ghi lẫn đọc nhạy cảm.
-   - Refresh Token xoay vòng bằng `SELECT ... FOR UPDATE` (**không có grace window server-side**, phối hợp `QueuedInterceptor` trên Flutter). Khi phát hiện reuse token `ROTATED`, thu hồi cả `family_id` và tăng `token_version` trong `@Transactional(noRollbackFor = TokenReuseDetectedException.class)`. Khi Google takeover tài khoản `LOCAL` chưa xác minh, vô hiệu hóa toàn bộ `auth_tokens`, `refresh_tokens` và `user_devices.is_active = FALSE`.
+   - Refresh Token xoay vòng bằng `SELECT ... FOR UPDATE` (**không có grace window server-side**, phối hợp cơ chế serialize các request refresh trong mobile client). Khi phát hiện reuse token `ROTATED`, thu hồi cả `family_id` và tăng `token_version` trong `@Transactional(noRollbackFor = TokenReuseDetectedException.class)`. Khi Google takeover tài khoản `LOCAL` chưa xác minh, vô hiệu hóa toàn bộ `auth_tokens`, `refresh_tokens` và `user_devices.is_active = FALSE`.
 6. **`ADR-06` (Bảo Vệ PII, Consent Tier 2 Multimodal & Dữ Liệu Eval Giả Danh):**
    - View `v_ocr_eval_sanitized` chỉ xuất **dữ liệu đã giảm thiểu và giả danh hóa (pseudonymized & minimized)** gồm metrics số/enum/diff và `occurred_month` (`YYYY-MM`, không xuất ngày cụ thể, `raw_ocr_text`, `merchant`, `note`, `user_id`, `image_key` hay raw JSON), retention tối đa `180 ngày`. **Privacy Boundary:** `ACTOR-SYSTEM-ADMIN` tuyệt đối không được xem ảnh hóa đơn hay chi tiết giao dịch `PRIVATE` của người dùng.
    - Consent `tier2_multimodal_consent_at` áp dụng riêng cho **Tầng 2 Multimodal** (gửi ảnh gốc); Tầng 1 chỉ gửi `raw_ocr_text` đã mask regex STK/SĐT cơ bản, và user từ chối Tầng 2 vẫn dùng được Tầng 1 hoặc nhập tay thuần `TRN-00`. Spring Worker kiểm tra lại `users.tier2_multimodal_consent_at` ngay tại thời điểm chuẩn bị gọi `POST /internal/ocr/extract`; nếu Python trả về `TIER_1_TEXT` hoặc lỗi `5xx`/timeout, hoàn trả ngay slot `quota:ocr:tier2:{user_id}` bằng `ZREM`.
@@ -56,8 +56,8 @@ Mọi PR, thiết kế và đoạn code sinh bởi AI **BẮT BUỘC** tuân th�
 
 Repo đã tích hợp sẵn 3 Workspace Skills chuyên biệt cho LocketPay tại `.agents/skills/`:
 1. **`doc-framework-architect`** (`.agents/skills/doc-framework-architect/SKILL.md`): Định vị tọa độ `docs/`, đồng bộ Ma trận Truy vết & Postman Collection khi thêm/sửa yêu cầu hoặc API.
-2. **`frontend-architect`** (`.agents/skills/frontend-architect/SKILL.md`): Quy chuẩn kiến trúc Mobile Flutter, Dio `QueuedInterceptor`, iOS/Android Native Share Sheet và Design Tokens `FE-DS-*`.
-3. **`implementation-reviewer`** (`.agents/skills/implementation-reviewer/SKILL.md`): Kiểm toán hộp trắng PR/code của cả Backend Java, Python FastAPI và Flutter đối chiếu với `docs/` và `ADR-01..08`.
+2. **`frontend-architect`** (`.agents/skills/frontend-architect/SKILL.md`): Quy chuẩn kiến trúc Mobile React Native, lớp HTTP/refresh token, iOS/Android Native Share Sheet, React Web Admin và Design Tokens `FE-DS-*`.
+3. **`implementation-reviewer`** (`.agents/skills/implementation-reviewer/SKILL.md`): Kiểm toán hộp trắng PR/code của Backend Java, Python FastAPI, React Native mobile và React web đối chiếu với `docs/` và `ADR-01..08`.
 
 ---
 

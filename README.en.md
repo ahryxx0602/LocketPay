@@ -98,8 +98,8 @@ All backend services and data stores are containerized with **Docker Compose** o
 
 ```mermaid
 flowchart TB
-    Mobile["Mobile App (Flutter)\n+ Native Share Sheet & ML Kit/Vision"]
-    AdminWeb["Admin Web Portal (Flutter Web)\nZero-Trust (CF Access / Tailscale VPN)"]
+    Mobile["Mobile App (React Native + TypeScript)\n+ Native Share Sheet & ML Kit/Vision"]
+    AdminWeb["Admin Web Portal (React + TypeScript)\nZero-Trust (CF Access / Tailscale VPN)"]
     Caddy["Caddy Reverse Proxy\nAuto-TLS + Block /internal/*"]
     Spring["Core Backend (Java Spring Boot)\nModular Monolith: Auth, Group, Expense, S3, FCM, Admin"]
     Python["AI & Data Service (Python)\nFastAPI (Clean + LLM) & Pandas (Eval/Dataset)"]
@@ -121,7 +121,7 @@ flowchart TB
 
 | Component | Technology | Primary Role |
 | :--- | :--- | :--- |
-| **Mobile App** | **Flutter** | Cross-platform UI (iOS/Android), Camera, OCR confirmation screen, Group Feed, Analytics. |
+| **Mobile App** | **React Native + TypeScript** | Cross-platform UI (iOS/Android), Camera, OCR confirmation screen, Group Feed, Analytics. |
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Receives receipt images shared directly from banking apps into LocketPay. |
 | **Core Backend** | **Java 21 + Spring Boot 3 (Bounded Context Maven Multi-Module)** | Organized into `shared-kernel` + 4 `context-*` modules (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, with 4-layer Clean Hexagonal architecture inside each context. |
 | **AI & Data Service** | **Python 3.11+ (FastAPI + Pydantic + Pandas)** | **Runtime:** Cleans OCR text, calls LLM, validates JSON Schema. **Offline:** Uses **Pandas** on pseudonymized metrics (`V_OCR_EVAL_SANITIZED`) to evaluate per-bank OCR accuracy. |
@@ -129,7 +129,7 @@ flowchart TB
 | **Cache & Queue** | **Redis 7** (`noeviction`) | Stores `Idempotency-Key`, `token_version` (2-layer sync + Outbox), Rate Limits, OCR Quota `30/10`, and Redis Streams. |
 | **Object Storage** | **AWS S3** | Stores receipts at `receipts/{user_id}/{uuid}.webp` (local HMAC Presigned URLs `60–90s`) & an independent External Tombstone Ledger bucket. |
 | **Push Notifications** | **Firebase Cloud Messaging (FCM)** | Delivers privacy-safe push notifications (no `amount`/`merchant`/image URLs) with delivery status logging. |
-| **Admin Web Portal** | **Flutter Web (`admin-web/`)** | Isolated from `mobile/`, protected via Zero-Trust (Cloudflare Access / Tailscale): Outbox/OCR DLQ, S3 Recon, fail-closed Kill-Switch, AI Cost & Eval, User Moderation, Audit Logs & System Health. |
+| **Admin Web Portal** | **React + TypeScript (`admin-web/`)** | Isolated from `mobile/`, protected via Zero-Trust (Cloudflare Access / Tailscale): Outbox/OCR DLQ, S3 Recon, fail-closed Kill-Switch, AI Cost & Eval, User Moderation, Audit Logs & System Health. |
 | **Infrastructure** | **VPS + Docker Compose** | Hosts `spring-core`, `python-ai`, `admin-web`, `postgres`, `redis`, and Reverse Proxy (`caddy`). |
 
 ### 4.3. Key Engineering Decisions

@@ -2,7 +2,7 @@
 name: implementation-reviewer
 description: >-
   LocketPay Independent White-Box Code, Architecture & Security Reviewer
-  (Java 21 Spring Boot Hexagonal, PostgreSQL 16, Redis 7, Python FastAPI, Flutter).
+  (Java 21 Spring Boot Hexagonal, PostgreSQL 16, Redis 7, Python FastAPI, React Native, React Web).
   Activate when reviewing PRs, git diffs, or completed phase tasks against docs/,
   AGENTS.md (ADR-01..08), concurrency lock ordering, and secret-leakage prevention.
 ---
@@ -35,10 +35,16 @@ Thực hiện kiểm toán hộp trắng (White-Box Code Audit, **STRICT READ-ON
 - Container `python-ai` trong `docker-compose.yml` chỉ dùng `expose: ["8000"]` (không mở `ports:` ra host) và tách Pandas eval sang `profile: ["eval"]` chưa?
 - Trước khi gọi S3 `GetObject` Tầng 2: đã validate regex `image_key`, kiểm tra magic bytes `RIFF....WEBP` và đặt `PIL.Image.MAX_IMAGE_PIXELS` chưa?
 
-### C. Mobile Flutter & Native (`mobile/`)
-- Đã dùng duy nhất 1 `QueuedInterceptor` cho Refresh Token, lưu token trong `flutter_secure_storage`, giữ cố định `Idempotency-Key` khi retry, và polling `45s` cho `FE-SCR-03` chưa?
+### C. React Native Mobile & Native (`mobile/`)
+- HTTP client có serialize các request refresh để chỉ gọi refresh một lần khi nhiều request cùng gặp `401` không?
+- Token có nằm trong Keychain / Keystore secure storage, giữ cố định `Idempotency-Key` khi retry, và polling `45s` cho `FE-SCR-03` không?
+- Native Share Sheet, WebP, on-device OCR, FCM, OS minimum và accessibility có đạt `FE-QA-01`, `FE-QA-09`, `FE-QA-10`, `FE-QA-11` không?
 
-### D. Quét Bảo Mật & Độ Khớp Tài Liệu
+### D. React Web Admin (`admin-web/`)
+- Web admin có entrypoint/build độc lập với mobile, route guard theo role, API authorization và Zero-Trust origin protection không?
+- Có giữ privacy boundary, reason/confirm cho hành động nhạy cảm, session timeout và keyboard/accessibility checks theo `FE-QA-06..08` không?
+
+### E. Quét Bảo Mật & Độ Khớp Tài Liệu
 Chạy 2 script kiểm chứng:
 ```bash
 bash .agents/skills/implementation-reviewer/scripts/pre_commit_secret_scan.sh
