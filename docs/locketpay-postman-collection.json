@@ -218,14 +218,14 @@
           }
         },
         {
-          "name": "API-EXP-01 Create Manual Cash Expense",
+          "name": "API-EXP-01 Create Manual Expense (Optional Image)",
           "request": {
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"amount\": 15000,\n  \"currency\": \"VND\",\n  \"category\": \"FOOD\",\n  \"merchant\": \"Trà đá\",\n  \"note\": null,\n  \"occurredAt\": \"2026-12-26T06:00:00Z\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 15000,\n  \"currency\": \"VND\",\n  \"category\": \"FOOD\",\n  \"merchant\": \"Trà đá\",\n  \"note\": null,\n  \"occurredAt\": \"2026-12-26T06:00:00Z\",\n  \"imageKey\": null\n}" },
             "url": "{{baseUrl}}/api/v1/expenses/manual"
           }
         },
