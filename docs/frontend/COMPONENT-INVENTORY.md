@@ -1,0 +1,54 @@
+# LocketPay Shared Component Inventory
+
+## Purpose and ownership
+
+This registry prevents duplicate UI implementations across FE-SCR-01..08. Reuse an existing approved component. Add or change a shared component only through frontend lead review; update this inventory and map the component to verified Figma components before adoption.
+
+No source component library or dependency manifest exists in the reviewed repository snapshot. The entries below are canonical responsibilities, not claims that an implementation already exists. Exact Figma component names, variants and visual values remain unverified until connector access.
+
+Accordingly, **existing reusable components cannot be confirmed**. The “shared primitives” below are components to implement once during the approved frontend foundation and reuse, not an inventory of components already present in source.
+
+## Shared primitives
+
+| Canonical responsibility | Reused by | Expected props / behavior |
+|---|---|---|
+| `AppScreen` / safe-area layout | All | `children`, optional title/header/scroll mode; common safe-area, background, keyboard and scroll behavior; no feature business logic |
+| `Button` | All | `label`, semantic `variant`, `onPress`, optional `disabled`, `loading`, `leadingIcon`, `trailingIcon`, accessibility label; prevents repeated activation while loading |
+| `TextField` | Auth, expense, group, profile | `label`, controlled `value`/`onChangeText`, optional hint/error, input type, secure-entry, disabled; translated copy and accessible error relationship |
+| `InlineNotice` / `ErrorState` | All | Semantic status, translated title/body, optional retry callback; do not expose raw server messages |
+| `LoadingState` / `Skeleton` | Data screens | Busy state and optional accessible label; visual skeleton shape from Figma |
+| `EmptyState` | History, feed, groups, analytics | Translated title/body and optional approved action; no invented CTA |
+| `Card` / `ListRow` | Expense, feed, groups, profile | Content, optional press handler and accessibility role; layout/density supplied by Figma |
+| `StatusBadge` | Expense, feed | Documented status/visibility value and translated label; map only supported enums |
+| `Dialog` / `BottomSheet` | Group, expense, profile, auth | `visible`, title/body/content, actions, dismiss handler and accessibility focus; shared dismissal/safe-area behavior, presentation from Figma |
+| `Tabs` / `SegmentedControl` | Analytics and any verified tab surface | Typed selected value, options, change callback and accessibility semantics; do not infer app-level tab layout |
+| `VndAmount` | Expense, feed, analytics | Numeric amount and currency contract value; display tabular VND using documented `55.000 ₫` representation |
+| `CategoryLabel` | Expense, analytics | One of six documented category codes; translated label |
+| `MonthSelector` | Analytics | Controlled month (`YYYY-MM`), change callback and localized label; timezone semantics remain Asia/Ho_Chi_Minh |
+| `Avatar` / `MemberRow` | Groups, profile, feed | Only API-allowed identity fields, optional role, accessible identity description |
+| `ReactionBar` | Feed | Fixed five reaction values, current user's reaction, counts and typed add/change/remove callbacks; server result remains authoritative |
+| `ReceiptImage` | Capture, OCR review, feed | Local image reference or documented URL, alt/accessibility description and loading/error/expiry callbacks; never fetch a feed image through the wrong API |
+| `PaginationList` | Expense history, group feed | Items, opaque cursor state, `hasMore`, refresh/load-more callbacks; deduplicates records and exposes busy/error states |
+| `AppNavigation` / auth guard | All routes | Typed route registry, auth state, reset/invalidation actions; exact navigator and visible hierarchy must map to Figma |
+
+Names above are semantic canonical names. Final file exports can use project naming convention but must map one-to-one to this registry; a feature must not create a second component for the same responsibility.
+
+## Feature-owned components (not automatically global)
+
+- Authentication: Google sign-in control, password visibility control, verification/recovery form, Tier 2 consent explanation. The FE-SCR-01 consent modal and FE-SCR-08 profile setting bind to one `acceptTier2Consent` value and API-IAM-07 behavior; do not create two independent consent states.
+- Capture: camera/image intake controls and native share handoff UI.
+- OCR/expense: OCR review editor, manual expense form, retry control, image preview.
+- History: visibility selector and expense edit form.
+- Groups: invite code panel, member/admin action menu, create/join forms.
+- Analytics: chart renderer and chart legend (chart type and palette must come from Figma/API requirements).
+- Profile: profile editor and account deletion confirmation sequence.
+
+Promote a feature component to shared only after a second concrete use exists and its behavior/visual contract is identical. Shared placement is an architecture decision, not a convenience.
+
+## Duplication review and unresolved items
+
+- All eight specs independently list buttons/forms/dialogs/loading/empty/error/status components. Normalize them to the shared primitives above during implementation; feature specs do not authorize separate visual implementations.
+- The current docs do not define icon library or icon-to-action map. Keep icon provider unresolved until Figma and package inventory can be inspected.
+- FE-SCR-05 uses `receiptImageUrl` returned by API-FEED-01 for feed cards. Do not call API-EXP-04 for each feed item; that endpoint serves the owner's expense image flow. Handle the feed URL's documented short lifetime as feed item image state.
+- Figma exact component names, variants, dimensions, and responsive behavior require connection and inspection.
+
