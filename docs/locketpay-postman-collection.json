@@ -90,7 +90,7 @@
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Minh Anh\",\n  \"acceptTier2Consent\": true\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Minh Anh\",\n  \"avatarUrl\": \"https://lh3.googleusercontent.com/sample-avatar\",\n  \"avatarKey\": null,\n  \"acceptTier2Consent\": true\n}" },
             "url": "{{baseUrl}}/api/v1/users/me"
           }
         },
@@ -141,6 +141,15 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"token\": \"sample_reset_token\",\n  \"newPassword\": \"sample_dev_password\"\n}" },
             "url": "{{baseUrl}}/api/v1/auth/reset-password"
+          }
+        },
+        {
+          "name": "API-IAM-14 Presigned Avatar Upload",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"contentType\": \"image/webp\",\n  \"contentLength\": 128400\n}" },
+            "url": "{{baseUrl}}/api/v1/users/me/avatar/presigned-upload"
           }
         }
       ]
