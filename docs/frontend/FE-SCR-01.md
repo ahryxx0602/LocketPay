@@ -63,3 +63,6 @@ Order 1: app shell/API client/secure token store/single-flight refresh first. De
 - Source code, dependency versions, existing navigation/state/network/components, and native project configuration are absent from this repository snapshot; implementation-level reuse and compatibility remain unknown.
 - Resolve only against existing project/API docs or product/design confirmation. Do not fill gaps with new API fields, business rules, or invented UI states.
 
+## Liên kết tài chính cá nhân
+
+Xóa cache tài chính khi phiên kết thúc.

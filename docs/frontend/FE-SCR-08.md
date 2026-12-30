@@ -63,3 +63,6 @@ Profile fetch and session cleanup primitives are foundation work (order 1); rema
 - Source code, dependency versions, existing navigation/state/network/components, and native project configuration are absent from this repository snapshot; implementation-level reuse and compatibility remain unknown.
 - Resolve only against existing project/API docs or product/design confirmation. Do not fill gaps with new API fields, business rules, or invented UI states.
 
+## Liên kết tài chính cá nhân
+
+Mở [Hồ sơ tài chính](FE-SCR-12.md). Consent tài chính độc lập OCR.

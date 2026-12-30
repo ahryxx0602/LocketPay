@@ -2,7 +2,7 @@
 
 ## Scope
 
-This standard covers the React Native + TypeScript mobile app and its native iOS/Android integration. `admin-web/` is a separate React web application and is outside FE-SCR-01..08. Do not assume source code or dependencies exist: the repository snapshot reviewed for this standard contains docs but no `mobile/` app source, manifests, or native projects.
+This standard covers the React Native + TypeScript mobile app and its native iOS/Android integration. `admin-web/` is a separate React web application and is outside FE-SCR-01..08, FE-SCR-12..18. Do not assume source code or dependencies exist: the repository snapshot reviewed for this standard contains docs but no `mobile/` app source, manifests, or native projects.
 
 ## Required structure
 
@@ -84,3 +84,10 @@ Confirmed consistency: all feature specs preserve fixed API contracts, use the d
 3. The FE-SCR-05 -> expense detail destination and FE-SCR-02 -> post-submit destination are described as conditional in feature docs. Confirm actual prototype links.
 4. The plan lists FE-SCR-06 before capture due to group dependencies. FE-SCR-02 can proceed independently after shared auth/platform foundation; this is sequencing, not a business-flow requirement.
 
+## Tài chính cá nhân
+
+Dùng bốn feature financial-profile, savings-goals, budgets và ai-insights. Không lưu snapshot tài chính vào AsyncStorage. Hủy request và xóa cache khi đổi phiên. Xem [đặc tả Mobile](../06-frontend-architecture/03.portals-and-screen-specifications.md#fe-scr-12).
+
+## Ngân sách và báo cáo theo tháng
+
+Ghép dữ liệu theo tháng và chủ. Khi đổi tháng loại phản hồi cũ. Java quyết định trần hiệu lực. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).
