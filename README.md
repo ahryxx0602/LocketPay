@@ -2,7 +2,9 @@
 
 **Ngôn ngữ:** Tiếng Việt | [English](README.en.md)
 
-> **Tóm tắt:** Ứng dụng quản lý chi tiêu cá nhân & nhóm nhỏ (Cặp đôi / Gia đình) kết hợp **AI OCR** (đọc hóa đơn, biên lai chuyển khoản) và **trải nghiệm chia sẻ ảnh bill kiểu Locket**. Tài liệu này trình bày đầy đủ bài toán, luồng hoạt động, phạm vi MVP (1 tháng) và kiến trúc hệ thống.
+**Tiết kiệm cá nhân.** Đặt số tiền và kỳ hạn, ghi nhận khoản để dành, so sánh chi tiêu ba tháng gần nhất và duyệt ngân sách do hệ thống đề xuất. Tính toán cơ bản hoạt động cả khi tắt AI. Thiết kế mở rộng gồm 7 module Java, 27 bảng và 81 thao tác HTTP công khai.
+
+> **Tóm tắt:** Ứng dụng quản lý chi tiêu cá nhân & nhóm nhỏ (Cặp đôi / Gia đình) kết hợp **AI OCR** (đọc hóa đơn, biên lai chuyển khoản) và **trải nghiệm chia sẻ ảnh bill kiểu Locket**. Tài liệu này trình bày đầy đủ bài toán, luồng hoạt động, phạm vi MVP và kiến trúc hệ thống.
 
 ---
 
@@ -11,7 +13,7 @@
 - [2. Trải nghiệm người dùng & Luồng hoạt động](#2-trải-nghiệm-người-dùng--luồng-hoạt-động)
   - [2.1. Sơ đồ luồng chính](#21-sơ-đồ-luồng-chính)
   - [2.2. Chi tiết các bước xử lý](#22-chi-tiết-các-bước-xử-lý)
-- [3. Phạm vi MVP (1 tháng) & Quy tắc Quyền riêng tư](#3-phạm-vi-mvp-1-tháng--quy-tắc-quyền-riêng-tư)
+- [3. Phạm vi MVP & Quy tắc Quyền riêng tư](#3-phạm-vi-mvp--quy-tắc-quyền-riêng-tư)
   - [3.1. Bảng phân tách MVP vs Phase 2](#31-bảng-phân-tách-mvp-vs-phase-2)
   - [3.2. Mô hình Quyền riêng tư cho Cặp đôi & Gia đình](#32-mô-hình-quyền-riêng-tư-cho-cặp-đôi--gia-đình)
 - [4. Kiến trúc hệ thống & Công nghệ sử dụng](#4-kiến-trúc-hệ-thống--công-nghệ-sử-dụng)
@@ -65,13 +67,13 @@ flowchart LR
 
 ---
 
-## 3. Phạm vi MVP (1 tháng) & Quy tắc Quyền riêng tư
+## 3. Phạm vi MVP & Quy tắc Quyền riêng tư
 
 ### 3.1. Bảng phân tách MVP vs Phase 2
 
-Để đảm bảo hoàn thành sản phẩm chạy ổn định trong **4 tuần**, các tính năng được phân tách rõ ràng:
+Mốc tuần 4 dành cho luồng lõi. Ước tính 6–8 tuần cho toàn bộ MVP, bao gồm tiết kiệm, AI và kiểm thử. Xem [phân công và điều kiện nghiệm thu](docs/07-operations-and-quality/03.deployment-and-operations.md#delivery-plan).
 
-| Phân hệ | Phạm vi MVP (1 tháng) | Phase 2 (Mở rộng sau MVP) |
+| Phân hệ | Phạm vi MVP | Phase 2 (Mở rộng sau MVP) |
 | :--- | :--- | :--- |
 | **Tài khoản & Thiết bị** | Đăng ký/Đăng nhập Email + **OAuth Google**, quản lý hồ sơ, đăng ký FCM token theo thiết bị. | Đăng nhập Apple, xác thực sinh trắc học nâng cao. |
 | **Nhập liệu & AI OCR** | Camera + **Native Share Sheet**, Hybrid AI OCR trả JSON + màn hình xác nhận/sửa nhanh. | Nhập liệu giọng nói, tự động đọc thông báo biến động số dư (Android). |
@@ -120,9 +122,9 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Mobile App** | **React Native + TypeScript** | Giao diện đa nền tảng (iOS/Android), Camera, màn hình xác nhận OCR, Feed nhóm, Thống kê. |
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Tiếp nhận ảnh biên lai chia sẻ trực tiếp từ app ngân hàng vào LocketPay. |
-| **Core Backend** | **Java 21 + Spring Boot 3 (Maven Multi-Module theo Bounded Context)** | Tổ chức theo `shared-kernel` + 4 `context-*` (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, áp dụng Clean Hexagonal 4 tầng bên trong mỗi context. |
+| **Core Backend** | **Java 21 + Spring Boot 3 (Maven Multi-Module theo Bounded Context)** | Tổ chức theo `shared-kernel` + 5 `context-*` (`identity`, `group`, `expense-ocr`, `feed-media`, `financial-planning`) + `locketpay-start`, áp dụng Clean Hexagonal 4 tầng bên trong mỗi context. |
 | **AI & Data Service** | **Python (FastAPI + Pydantic + Pandas)** | **Runtime:** Làm sạch text OCR, gọi LLM, validate JSON Schema. **Offline:** Dùng **Pandas** đọc metrics ẩn danh đánh giá độ chính xác OCR theo ngân hàng. |
-| **Database** | **PostgreSQL 16** | Lưu 16 bảng nghiệp vụ/vận hành (bao gồm Outbox, OCR DLQ, Recon Jobs, Audit Logs, Deletion Tombstones) và `JSONB` cho AI. |
+| **Database** | **PostgreSQL 16** | Lưu 27 bảng nghiệp vụ/vận hành (bao gồm Outbox, OCR DLQ, Recon Jobs, Audit Logs, Deletion Tombstones) và `JSONB` cho AI. |
 | **Cache & Queue** | **Redis 7** (`noeviction`) | Lưu `Idempotency-Key`, `token_version` (2-layer sync + Outbox), Rate Limit, Quota OCR `30/10` và Redis Streams. |
 | **Object Storage** | **AWS S3** | Lưu ảnh hóa đơn `receipts/{user_id}/{uuid}.webp` (Presigned URL ký local HMAC `60–90s`) & External Tombstone Ledger độc lập. |
 | **Push Notification** | **Firebase Cloud Messaging (FCM)** | Gửi thông báo đẩy bảo mật (không chứa `amount`/`merchant`/URL ảnh) kèm theo dõi trạng thái gửi. |
@@ -133,7 +135,7 @@ flowchart TB
 
 1. **Tại sao dùng Hybrid AI OCR 2 tầng thay vì gửi thẳng ảnh lên LLM?**
    - *Tầng 1 (Chi phí cực thấp):* Điện thoại dùng ML Kit / Apple Vision bóc text thô miễn phí $\to$ Python FastAPI làm sạch nhiễu, mask regex STK/SĐT cơ bản, chuẩn hóa tiền tệ VNĐ (`50k`, `50.000đ`) và ngày giờ $\to$ gọi LLM siêu nhẹ (`Gemini Flash-Lite` / `GPT-4o-mini`) để trả JSON. Cách này **ước tính mục tiêu giảm 70–90% chi phí token** *(cần benchmark thực tế trong Phase 4 so với phương án gửi ảnh trực tiếp lên Multimodal LLM)*.
-   - *Tầng 2 (Fallback):* Chỉ khi text quá thiếu hoặc hóa đơn mờ/nhiều cột phức tạp, **người dùng đã bật `tier2_multimodal_consent_at`** và **Kill-Switch (`TBL-SYSTEM-CONFIGS`, fail-closed)** đang mở mới gửi ảnh đã nén lên Multimodal LLM.
+   - *Tầng 2 (Fallback):* Chỉ khi text quá thiếu hoặc hóa đơn mờ/nhiều cột phức tạp, **người dùng đã bật `tier2_multimodal_consent_at`** và **Kill-Switch (`TBL-SYSTEM-CONFIGS`, fail-closed)** đang mở mới gửi ảnh đã nén lên Multimodal LLM. Spring đọc lại quyền và cấu hình sau kết quả văn bản, trước lệnh ảnh riêng.
 2. **Tại sao dùng Presigned URL ký local HMAC với AWS S3?**
    - Mobile upload và tải ảnh trực tiếp với S3 qua **Presigned URL** ngắn hạn (`60s–90s`, không cache URL trên Redis để tránh lộ sau khi rời nhóm) nhằm giảm tải băng thông cho server backend.
 3. **Tại sao lưu song song `raw_ocr_json` và `user_corrected_json` trong PostgreSQL?**
@@ -152,4 +154,4 @@ flowchart TB
 - **Kiến trúc, FSM & Truy vết (`05-architecture-fsm/`):** [Kiến trúc Backend](docs/05-architecture-fsm/01.backend-architecture-and-fsm.md) | [Máy Trạng Thái](docs/05-architecture-fsm/02.expense-and-group-state-machine.md) | [Ma trận Truy vết Tổng thể](docs/05-architecture-fsm/04.master-traceability-matrix.md)
 - **Frontend Mobile & Admin Web (`06-frontend-architecture/`):** [Kiến trúc React Native và React Web](docs/06-frontend-architecture/01.frontend-architecture-and-standards.md) | [Design System](docs/06-frontend-architecture/02.ui-ux-design-system-and-stitch.md) | [Màn hình MVP & Admin](docs/06-frontend-architecture/03.portals-and-screen-specifications.md) | [State & Data Flow](docs/06-frontend-architecture/04.state-management-and-data-flow.md) | [QA Checklist](docs/06-frontend-architecture/05.frontend-verification-and-qa-checklist.md)
 - **Kiểm thử, Bảo mật, Vận hành & Chỉ số (`07-operations-and-quality/`):** [Testing Strategy](docs/07-operations-and-quality/01.testing-strategy.md) | [Security & Privacy](docs/07-operations-and-quality/02.security-and-privacy.md) | [Deployment & Ops](docs/07-operations-and-quality/03.deployment-and-operations.md) | [Error Recovery](docs/07-operations-and-quality/04.error-recovery.md) | [Success Metrics](docs/07-operations-and-quality/05.success-metrics.md)
-- **Báo cáo Review & Changelog (`docs/reviews/`):** [Documentation Review](docs/reviews/LOCKETPAY-DOCUMENTATION-REVIEW.md) | [Documentation Changelog](docs/reviews/LOCKETPAY-DOCUMENTATION-CHANGELOG.md)
+- **Kế hoạch cá nhân** — [Mục tiêu, sổ tích lũy và phân tích tháng](docs/01-business-requirements/07.financial-planning-and-savings.md).

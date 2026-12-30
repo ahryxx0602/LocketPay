@@ -63,3 +63,9 @@ Order 3 after session primitives; high-risk native POCs should start at project 
 - Source code, dependency versions, existing navigation/state/network/components, and native project configuration are absent from this repository snapshot; implementation-level reuse and compatibility remain unknown.
 - Resolve only against existing project/API docs or product/design confirmation. Do not fill gaps with new API fields, business rules, or invented UI states.
 
+
+## Xử lý khi gián đoạn
+
+Gửi nguyên form ký và file WebP. Khi rớt mạng sau bước tạo, dùng lại khóa và nội dung, không tự upload lại hoặc đổi key. Backend chốt phiên bản độc lập.
+
+OCR và nhập tay có khóa tạo khác nhau. Khi OCR cần ảnh, backend xác minh quyền lại sau lượt văn bản, ứng dụng tiếp tục theo dõi cùng expenseId, không gửi thêm lệnh tạo.

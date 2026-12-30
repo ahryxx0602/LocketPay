@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "LocketPay MVP REST API",
-    "description": "Bộ sưu tập Postman chuẩn hóa cho 44 REST API public của LocketPay MVP (đồng bộ 100% với docs/04-api-and-events/02.endpoints-specification.md).",
+    "description": "81 thao tác công khai. Thay ID và phiên bản bằng dữ liệu của chính tài khoản thử nghiệm. Đổi finKey cho thao tác mới, giữ khóa khi retry. PUT hồ sơ lần đầu dùng If-None-Match, cập nhật thay bằng If-Match. Admin cần phiên quản trị hợp lệ qua cổng bảo vệ. Đổi ocrCreateKey, manualCreateKey hoặc financialResetKey theo từng ý định mới, giữ nguyên khóa khi thử lại. Ghi sổ phải dùng occurredAt thuộc tháng hiện hành. Dùng imageKey thực do bước upload trả về. Không chứa endpoint nội bộ.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,7 +10,20 @@
     { "key": "refreshToken", "value": "" },
     { "key": "groupId", "value": "00000000-0000-4000-8000-000000000001" },
     { "key": "expenseId", "value": "00000000-0000-4000-8000-000000000002" },
-    { "key": "idempotencyKey", "value": "00000000-0000-4000-8000-000000000003" }
+    {"key": "ocrCreateKey", "value": "00000000-0000-4000-8000-000000000003"},
+    {"key": "manualCreateKey", "value": "00000000-0000-4000-8000-000000000004"},
+    {"key": "financialResetKey", "value": "00000000-0000-4000-8000-000000000005"},
+    {"key": "incomeId", "value": "00000000-0000-4000-8000-000000000061"},
+    {"key": "fixedId", "value": "00000000-0000-4000-8000-000000000062"},
+    {"key": "goalId", "value": "00000000-0000-4000-8000-000000000063"},
+    {"key": "budgetId", "value": "00000000-0000-4000-8000-000000000064"},
+    {"key": "analysisId", "value": "00000000-0000-4000-8000-000000000065"},
+    {"key": "entryId", "value": "00000000-0000-4000-8000-000000000066"},
+    {"key": "finVersion", "value": "0"},
+    {"key": "finKey4", "value": "00000000-0000-4000-8000-000000000104"},
+    {"key": "finKey12", "value": "00000000-0000-4000-8000-000000000112"},
+    {"key": "finKey17", "value": "00000000-0000-4000-8000-000000000117"},
+    {"key": "finKey23", "value": "00000000-0000-4000-8000-000000000123"}
   ],
   "auth": {
     "type": "bearer",
@@ -193,7 +206,7 @@
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
-              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+              { "key": "Idempotency-Key", "value": "{{ocrCreateKey}}" }
             ],
             "body": { "mode": "raw", "raw": "{\n  \"imageKey\": \"receipts/00000000-0000-4000-8000-000000000010/00000000-0000-4000-8000-000000000011.webp\",\n  \"rawOcrText\": \"VCB Chuyen khoan 55,000 VND Pho Thin\"\n}" },
             "url": "{{baseUrl}}/api/v1/expenses/ocr"
@@ -223,7 +236,7 @@
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
-              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+              { "key": "Idempotency-Key", "value": "{{manualCreateKey}}" }
             ],
             "body": { "mode": "raw", "raw": "{\n  \"amount\": 15000,\n  \"currency\": \"VND\",\n  \"category\": \"FOOD\",\n  \"merchant\": \"Trà đá\",\n  \"note\": null,\n  \"occurredAt\": \"2026-12-26T06:00:00Z\",\n  \"imageKey\": null\n}" },
             "url": "{{baseUrl}}/api/v1/expenses/manual"
@@ -405,6 +418,490 @@
         {
           "name": "API-ADM-15 Get System Health & Notification Observability",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/system/health" }
+        }
+      ]
+    },
+    {
+      "name": "06. Kế hoạch tài chính cá nhân (API-FIN-01..25)",
+      "item": [
+        {
+          "name": "API-FIN-01 Xem hồ sơ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/financial-profile",
+            "description": "Trả cờ đồng ý, không suy từ OCR. Chưa thiết lập trả 404."
+          }
+        },
+        {
+          "name": "API-FIN-02 Thiết lập hồ sơ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/financial-profile",
+            "description": "Tạo nếu chưa có bằng If-None-Match: *. Thay thế bằng If-Match và bản đầy đủ. Nếu đã thay đổi quyền, hủy yêu cầu cũ chưa thực thi. Đồng ý phải do người dùng chọn, lưu thời điểm ở server.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedMonthlyIncome\": 12000000, \"minimumLivingCost\": 1500000, \"currency\": \"VND\", \"financialAiConsent\": true, \"monthlyReviewEnabled\": true, \"budgetAlertEnabled\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-03 Danh sách khoản thu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/incomes",
+            "description": "Lọc tháng theo receivedAt."
+          }
+        },
+        {
+          "name": "API-FIN-04 Ghi thu nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{finKey4}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/incomes",
+            "description": "Cho phép note tùy chọn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"incomeType\": \"SALARY\", \"amount\": 12000000, \"receivedAt\": \"2027-01-02T03:00:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-05 Sửa khoản thu",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/incomes/{{incomeId}}",
+            "description": "Cho sửa các trường tạo và note, không đổi chủ.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\": 10000000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-06 Xóa mềm khoản thu",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/incomes/{{incomeId}}",
+            "description": "Loại khỏi tổng thu và tính lại báo cáo liên quan."
+          }
+        },
+        {
+          "name": "API-FIN-07 Liệt kê dự toán",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/fixed-expenses",
+            "description": "Hiển thị cả khoản tạm ngừng, ẩn bản đã xóa."
+          }
+        },
+        {
+          "name": "API-FIN-08 Thêm chi phí định kỳ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/fixed-expenses",
+            "description": "Client cấp id UUID v4, giữ nguyên khi retry. Có thể thêm endDate. Không ghi vào expenses.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Tiền nhà\", \"amount\": 4000000, \"category\": \"BILLS\", \"billingDay\": 5, \"startDate\": \"2027-01-01\", \"isActive\": true, \"id\": \"00000000-0000-4000-8000-000000000062\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-09 Điều chỉnh dự toán",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/fixed-expenses/{{fixedId}}",
+            "description": "Cho sửa name, amount, category, billingDay, startDate, endDate, isActive. Cấm đổi id. Tạm ngừng bằng isActive=false, tiếp tục bằng true, đều trả 200. Không đổi kỳ đã chốt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\": 3500000}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-10 Ngừng và xóa mềm dự toán",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/fixed-expenses/{{fixedId}}",
+            "description": "Đặt isActive=false và deleted_at. Xóa trả 204, không dùng thao tác này để tạm dừng."
+          }
+        },
+        {
+          "name": "API-FIN-11 Liệt kê mục tiêu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/goals",
+            "description": "Không trả mục tiêu đã xóa."
+          }
+        },
+        {
+          "name": "API-FIN-12 Tạo mục tiêu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{finKey12}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/goals",
+            "description": "Cho phép description, icon. Khi nhập thời lượng, client quy đổi sang ngày đích để người dùng duyệt. Tạo yêu cầu INITIAL cùng transaction nếu còn cần tích lũy. Ngày quá khứ không tạo thu chi hay tích lũy giả. Hạn đã qua khi chưa đủ tiền tạo OVERDUE. Ngày tương lai giữ ACTIVE nhưng để kỳ và ngân sách chờ ngày bắt đầu. Xem quy tắc theo kỳ và ngân sách.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Mua laptop\", \"targetAmount\": 30000000, \"initialAmount\": 6000000, \"startDate\": \"2027-01-01\", \"targetDate\": \"2027-06-30\", \"firstPeriodMonth\": \"2027-01\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-13 Chi tiết mục tiêu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}",
+            "description": "Trả phiên bản dùng cho sửa hoặc xóa."
+          }
+        },
+        {
+          "name": "API-FIN-14 Cập nhật mục tiêu",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}",
+            "description": "Cho sửa name, icon, description, targetAmount, targetDate hoặc chuyển trạng thái hợp lệ. Gia hạn gửi ACTIVE kèm hạn mới. Không sửa số ban đầu. Dừng, hủy, hoàn tất hoặc quá hạn lưu trữ cả ACTIVE và DRAFT. Tiếp tục không mở lại bản đã lưu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"PAUSED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-15 Xóa mềm mục tiêu",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}",
+            "description": "Ẩn tài nguyên con, hủy yêu cầu đang xử lý và ghi dấu xóa. Hủy quyền ghi kết quả cũ ngay. Phần tài chính dọn theo hạn 24 giờ sau xóa, có kiểm tra biên nhận."
+          }
+        },
+        {
+          "name": "API-FIN-16 Lịch sử tích lũy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}/contributions",
+            "description": "Sắp xếp occurredAt và id giảm dần."
+          }
+        },
+        {
+          "name": "API-FIN-17 Ghi gửi hoặc rút",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{finKey17}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}/contributions",
+            "description": "Cho phép note. Chỉ DEPOSIT hoặc WITHDRAWAL với amount dương. Đọc lại dưới khóa trước khi ghi. occurredAt thuộc tháng đang ghi sổ, từ ngày bắt đầu đến thời điểm máy chủ. Không ghi lùi vào kỳ đã đóng. Bù sau hạn ghi theo thời điểm thực, không mở lại kỳ. Sai thời gian trả 400 FIN_INVALID_REQUEST. Mục tiêu chưa bắt đầu hoặc đang tạm dừng trả 409 FIN_STATE_CONFLICT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\": 4000000, \"contributionType\": \"DEPOSIT\", \"occurredAt\": \"2027-01-31T10:00:00Z\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-18 Tiến độ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}/progress",
+            "description": "forecastMonths=null nếu chưa đủ dữ liệu hoặc tích lũy ròng bình quân không dương. plannedContribution là nghĩa vụ gốc, requiredSavings là phần còn phải gửi. Trả null cho mốc, nghĩa vụ và trần khi không có kỳ đang áp dụng. spendingLimit ở tiến độ là C, null khi chưa khai thu, chặn dưới ở 0. shortfall là số thiếu để đáp ứng chi cố định và thiết yếu, null khi chưa biết. netContribution theo mục tiêu, reservedAcrossGoals là D của chủ."
+          }
+        },
+        {
+          "name": "API-FIN-19 Kế hoạch đang áp dụng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/budgets/current",
+            "description": "Chỉ ACTIVE tháng hiện tại. Chưa duyệt trả 404. spendingLimit trên bản ngân sách là giá trị lưu, không cập nhật khi người dùng gửi vượt. Xem quy tắc theo kỳ và ngân sách."
+          }
+        },
+        {
+          "name": "API-FIN-20 Duyệt lịch sử ngân sách",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/budgets",
+            "description": "Gồm bản nháp, đang dùng và lưu trữ, lọc theo tháng khi có. ARCHIVED chỉ đọc. DRAFT hết kỳ tự chuyển ARCHIVED, bản có đầu vào thay đổi trả isStale=true."
+          }
+        },
+        {
+          "name": "API-FIN-21 Sửa hoặc duyệt bản nháp",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"{{finVersion}}\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+            "description": "Chỉ sửa DRAFT. Bỏ status để giữ nháp. Xác minh lại thu, chi, mục tiêu và tổng sáu hạn mức. Duyệt bản cũ trả 409. Có gửi categoryBudgets thì source=MANUAL. Chỉ đổi status thì giữ nguồn. Nháp RULE_BASED có sẵn qua API-FIN-20 khi đủ điều kiện, kể cả AI tắt. Dữ liệu cũ trả FIN_VERSION_CONFLICT, sai trạng thái trả FIN_STATE_CONFLICT, vi phạm hạn mức trả 422 FIN_INVALID_BUDGET. Xem quy tắc tạo nháp. Khi ghi lại hồ sơ với dữ liệu hợp lệ, bảo đảm tồn tại nháp quy tắc của kỳ đủ điều kiện, kể cả khi số tiền không đổi. Kiểm tra input_hash cùng If-Match dưới khóa. Không dùng hash từ client. Lưu trữ bản ACTIVE trước khi kích hoạt nháp trong cùng transaction.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"categoryBudgets\": {\"FOOD\": 2000000, \"GROCERY\": 500000, \"BILLS\": 4000000, \"TRANSPORT\": 600000, \"SHOPPING\": 600000, \"OTHER\": 300000}, \"status\": \"ACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-22 Lịch sử phân tích",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}/analyses",
+            "description": "Trả tóm tắt theo thời gian tạo giảm dần. Trả cờ contentExpired, không tải nội dung từ snapshot. Khi hết hạn vẫn giữ metadata nếu chủ thể còn tồn tại."
+          }
+        },
+        {
+          "name": "API-FIN-23 Phân tích theo yêu cầu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{finKey23}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/goals/{{goalId}}/analyses",
+            "description": "Chỉ ON_DEMAND do chủ sở hữu yêu cầu. Tái sử dụng job đang xử lý nếu cùng phiên bản và đầu vào. Sau bước replay và gộp job, yêu cầu chủ động mới hết hạn mức trả 429 FIN_ANALYSIS_LIMIT kèm Retry-After, không xóa nháp nội bộ. Nếu không có consent hoặc công tắc tắt thì chỉ chạy Java, không thu quota gọi ngoài. INITIAL và MONTHLY không dùng lượt chủ động, tối đa một job cho mỗi khóa nghiệp vụ và vẫn kiểm tra công tắc cùng consent trước từng lần gửi. Khóa users rồi mục tiêu, kiểm tra quyền, tra financial_analysis_requests theo chủ và khóa trước gộp hoặc quota. Cùng hash trả 200 với đúng analysisId và trạng thái hiện tại, khác hash trả 422 IDEMPOTENCY_HASH_MISMATCH. Tài nguyên bị ẩn trả 404. Với khóa mới, chỉ gộp job ON_DEMAND PENDING/PROCESSING cùng chủ, mục tiêu, tháng, goal_version, quyền và đầu vào chuẩn hóa. Ghi thêm ánh xạ, trả 202, không giữ thêm lượt hay phát EVT-09. Nếu không gộp, giữ tối đa một lượt theo analysis_id mới khi cần gọi ngoài, ghi job, ánh xạ đầu tiên và EVT-09 cùng transaction. Commit trước phản hồi. Khi xung đột UNIQUE, rollback và đọc lại bằng transaction mới. Chỉ hoàn lượt của chính job không commit sau khi đối chiếu DB. Sau timeout, luôn thử lại cùng khóa kể cả khi job đã hoàn thành.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"analysisType\": \"ON_DEMAND\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "API-FIN-24 Xem kết quả",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/financial-analyses/{{analysisId}}",
+            "description": "Khi chưa xong chỉ trả metadata và status. FAILED trả errorCode đã làm sạch. Không trả snapshot. Khi COMPLETED và còn hạn, trả phương thức source (AI hoặc RULE_BASED), fallbackReason nullable, feasibility, coveredMonths, monthlyComparison, categoryAdjustments, các trần, shortfall, forecastMonths, extensionOption và recommendations. monthlyComparison gồm ba tháng đóng theo thứ tự tăng, tháng thiếu có actualExpenses=null và complete=false, không đưa vào bình quân. categoryAdjustments có sáu mã khi đủ dữ liệu, reduction = max(0, average − proposed). Thiếu dữ liệu trả mảng rỗng và INSUFFICIENT_DATA. extensionOption nêu giả định tiền gửi mỗi tháng, số kỳ cần, ngày gợi ý, không đổi hạn tự động. forecastMonths chỉ dựa trên sổ, tách khỏi giả định. Java tính và kiểm tra các số tiền. Nếu không có phương án, trả null cho trường tùy chọn. Từ content_expires_at trả 200 chỉ metadata với contentExpired=true, giữ trạng thái cuối. Xóa mục tiêu, xóa tài khoản hoặc sai chủ thì chặn quyền trước khi xét hết hạn. Không dùng báo cáo cũ để thay trần hiện tại."
+          }
+        },
+        {
+          "name": "API-FIN-25 Tổng quan tháng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/financial-dashboard",
+            "description": "Tỷ lệ tích lũy theo thu thực nhận, trả null khi không có mẫu số dương. month=YYYY-MM theo giờ Việt Nam. Nếu tháng không có khoản thu thì actualIncome=0 phản ánh tổng sổ, không tự ghi nhận expectedMonthlyIncome bằng 0. netContributions là tổng có dấu của toàn bộ mục tiêu còn lưu, reservedAcrossGoals là D, goalId chỉ mục tiêu áp dụng hoặc null. Chỉ hiển thị ba trần hiện hành cho tháng đang mở. Tháng lịch sử không có dữ liệu chốt trần thì trả null, không dựng lại từ số hiện tại. availableToSpend = E − actualExpenses. Xem quy tắc theo kỳ và ngân sách."
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Quản trị AI tài chính",
+      "item": [
+        {
+          "name": "API-ADM-16 Xem cấu hình AI tài chính",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/system/financial-ai",
+            "description": "Đọc nhất quán cả năm khóa. Thiếu cấu hình thì trả 503 và ngừng gọi ngoài."
+          }
+        },
+        {
+          "name": "API-ADM-17 Cập nhật cấu hình AI tài chính",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/system/financial-ai",
+            "description": "Thay toàn bộ cấu hình trong một transaction. Khóa các hàng theo config_key tăng dần. So expectedVersion với version của financial_ai_enabled, tăng version này cho mọi lần ghi. analysisMonths=3 và alertThresholds=[80,90,100] cố định trong MVP. dailyLimit là số nguyên từ 0 đến 100, 0 chặn mọi lượt chủ động mới.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"enabled\": false, \"analysisMonths\": 3, \"dailyLimit\": 3, \"monthlyReviewEnabled\": true, \"alertThresholds\": [80, 90, 100], \"expectedVersion\": 1, \"reason\": \"Tạm dừng gọi ngoài để đối soát\"}"
+            }
+          }
+        },
+        {
+          "name": "API-ADM-18 Xem chỉ số AI tài chính",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/financial-ai/metrics?month=2027-01",
+            "description": "Bắt buộc month=YYYY-MM. Đếm job theo created_at, lượt theo started_at trong tháng Việt Nam. errors chỉ đếm ERROR, unknown đếm UNKNOWN. p95Ms tính trên SUCCESS và ERROR có thời lượng, null nếu trống. Tổng phí đã biết gồm cả retry có phí. Không hỗ trợ lọc theo cá nhân."
+          }
+        },
+        {
+          "name": "API-ADM-19 Đặt lại quota AI tài chính",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{financialResetKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/users/00000000-0000-4000-8000-000000000010/financial-quota/reset",
+            "description": "Yêu cầu Idempotency-Key UUID v4. Kiểm tra tài khoản. Chạy Lua nguyên tử trên Redis, lưu kết quả theo admin, tài khoản đích, khóa và hash nội dung trong 24 giờ cùng thao tác xóa quota:financial:{user_id}. Replay trong cửa sổ chỉ đọc kết quả. Không đụng quota OCR, consent hoặc nhật ký chi phí.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Bù lượt sau sự cố dịch vụ\"}"
+            }
+          }
         }
       ]
     }

@@ -80,3 +80,10 @@ Actual library and file-loading implementation is a foundation decision because 
 
 Frontend lead owns locale setup and resource conventions. Feature owners add keys only under their feature namespace and include both locales in the same change. Shared namespace changes require coordination. Review new copy against Figma and product wording; missing approved copy is an unresolved decision, not permission to improvise business messaging. A language settings control must be added only to its designated Figma-defined settings entry; do not invent another settings route.
 
+## Tài chính cá nhân
+
+Gợi ý khóa savings.balance (Đã để dành / Saved), savings.required (Cần để dành / Required savings), analysis.pending (Đang phân tích / Analyzing), budget.approve (Duyệt ngân sách / Approve budget). Thay locale không thay tháng Việt Nam hoặc đơn vị VND. Xem [đặc tả Mobile](../06-frontend-architecture/03.portals-and-screen-specifications.md#fe-scr-12).
+
+## Ngân sách và báo cáo theo tháng
+
+Dùng nhãn “Đã duyệt”, “Tính lại”, “Đang áp dụng”, “Vượt”, “Chưa đủ dữ liệu” và “Nội dung đã hết hạn”. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).

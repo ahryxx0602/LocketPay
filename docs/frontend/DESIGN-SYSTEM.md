@@ -55,3 +55,10 @@ Neutral text, divider, disabled, overlay, focus, success, chart palette, semanti
 
 Before merging UI work, compare the implemented screen with the exact Figma frame/variant at representative device sizes; verify token use, spacing, typography, icon, states, safe area, 200% text, contrast, and touch targets. If the Figma frame or required state is missing, stop and record it as unresolved.
 
+## Tài chính cá nhân
+
+Hiển thị mức thực tế và dự toán cạnh nhau, dùng tabular-nums, nhãn chữ và đơn vị VND. Với 0 hoặc thiếu dữ liệu phải có hai biểu diễn riêng. Xem [đặc tả Mobile](../06-frontend-architecture/03.portals-and-screen-specifications.md#fe-scr-12).
+
+## Ngân sách và báo cáo theo tháng
+
+Hiển thị số tiền vượt bằng chữ và số, không chỉ dùng màu. Phân biệt rõ kế hoạch với dự báo. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).
