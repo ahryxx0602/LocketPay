@@ -1,63 +1,85 @@
-# FE-SCR-06: Group management and invites
+# FE-SCR-06 — Group Management and Invite Code
 
-> Status: implementation specification draft derived from repository contracts. Figma-specific details are pending access and must be reconciled before visual/flow sign-off. No API changes are proposed.
+> Contract-grounded specification. Exact Figma screens/overlays are unavailable; do not assume a layout or invite-sharing action not present in the prototype.
 
-## 1. Feature overview
+Figma source: [LocketPay Mobile Product Design](https://www.figma.com/design/hJFmfZ6skNWTgQnUUIYusX/LocketPay-%E2%80%94-Mobile-Product-Design?node-id=3-3&t=jDLDWQTSXT2g9Vho-1). Frame/node IDs and prototype edges for this feature remain unverified.
 
-Create/list groups, join with invite code, inspect members/invite code, rotate invitation as group admin, leave, and remove a member as admin.
+Implementation must follow [DESIGN-SYSTEM](DESIGN-SYSTEM.md), [ARCHITECTURE](ARCHITECTURE.md), [NAVIGATION-FLOW](NAVIGATION-FLOW.md), [COMPONENT-INVENTORY](COMPONENT-INVENTORY.md), [I18N-SPECIFICATION](I18N-SPECIFICATION.md), and [UI-CONSISTENCY-RULES](UI-CONSISTENCY-RULES.md).
 
-## 2. Figma references
+## 1. Feature ID and name
+`FE-SCR-06` — Quản Lý Nhóm & Mã Mời.
 
-- File: [LocketPay Mobile Product Design](https://www.figma.com/design/hJFmfZ6skNWTgQnUUIYusX/LocketPay-%E2%80%94-Mobile-Product-Design?node-id=3-3&t=jDLDWQTSXT2g9Vho-1)
-- Feature catalogue label: Group management and invites.
-- Frame/component/node IDs and prototype links: **not inspected — connector not connected**. The screen list below comes from project docs and is not a claim about Figma frame names. Map actual Figma frames, variants and flows before implementation sign-off.
-- Contract and requirement anchors: see linked requirements and endpoints below.
+## 2. Feature overview
+Create/list groups, inspect details/members/invite code, join by code, rotate invite as admin, leave, and kick a member as admin.
 
-## 3. Screen list
+## 3. Business purpose
+Support private small-group membership and invitation while ensuring membership changes immediately revoke access to group feed/analytics and unshare departing users' group expenses.
 
-Documented scope: group list/create, group detail/members/invite code, join by code, admin rotate/kick, member leave. Confirm whether these are screens, sheets, or dialogs from Figma.
+## 4. Scope
+API-GRP-01..07 group create/list/detail/join/rotate/leave/kick; role-gated controls; invite copy; lifecycle result refresh and dependent data invalidation.
 
-## 4. User flow
+## 5. Out of scope
+Search/discovery of groups, sending invite emails, comments/chat, more than five members/groups, and group feed/reactions (FE-SCR-05).
 
-Authenticated user opens group area → list/create group or enter invite code to join → open group detail → copy/share invite code; GROUP_ADMIN may rotate invite or kick member; member/admin may leave. After leave/kick membership and shared expense visibility change per backend rules.
+## 6. Preconditions
+Authenticated active user. Group detail requires current membership; admin actions require `GROUP_ADMIN`. API authorization is authoritative.
 
-## 5. UI requirements
+## 7. Entry points
+Authenticated app group surface; group deep link not specified. Create/join/details actions originate in group management. Feed selection may open FE-SCR-05 after group selection, subject to Figma.
 
-List loading/empty/error; create/join form validation; detail/member list; invite code visible to authorized member; copied feedback; admin-only controls; leave/kick confirmation and result; full group/member/invite expiry/capacity errors. Exact dialog behavior is Figma-dependent.
+## 8. User flow
+List groups → create or join by invite code → open detail → copy visible invite code. Admin may rotate code/kick another member; any member/admin may leave. After leave/kick refresh membership and invalidate group feed/analytics. Create produces first admin/member and invite code; others join until max capacity.
 
-Follow [DESIGN-SYSTEM](DESIGN-SYSTEM.md), [ARCHITECTURE](ARCHITECTURE.md), [NAVIGATION-FLOW](NAVIGATION-FLOW.md), [COMPONENT-INVENTORY](COMPONENT-INVENTORY.md), [I18N-SPECIFICATION](I18N-SPECIFICATION.md), and [UI-CONSISTENCY-RULES](UI-CONSISTENCY-RULES.md). Apply the existing accessibility and QA requirements; preserve exact Figma appearance after access.
+## 9. Screen structure
+Known content: group list, create, join-code entry, detail with members/invite code, rotate/kick/leave actions. Exact screen vs sheet/dialog breakdown, names, back edges, and invite code display format are unresolved pending Figma.
 
-## 6. Business logic
+## 10. UI component breakdown
+Shared `AppScreen`, `Button`, `TextField`, `ListRow`/`Card`, `Avatar`/`MemberRow`, `Dialog`/`BottomSheet`, `LoadingState`, `EmptyState`, `ErrorState`. Feature-owned group header, invite code panel, role/action menu and create/join forms.
 
-User maximum 5 active groups; group has 2–5 members; invite code expires in 24 hours. All members can copy code. Only GROUP_ADMIN can rotate or kick and cannot kick self. Leaving/kicking revokes access and unshares that user's group expenses; if <=1 member remains group is soft-deleted; admin succession follows backend rules.
+## 11. Component behavior
+Detail response is authoritative for members, role, invite code/expiry. Show admin actions only for `myRole=GROUP_ADMIN`, but rely on server too. Copy action writes exact current code to clipboard and gives translated feedback. Rotating code replaces displayed code/expiry after response. Confirm destructive leave/kick if Figma shows confirmation.
 
-## 7. API requirements
+## 12. User interactions
+Create -> API-GRP-01; join -> API-GRP-04; list/detail -> API-GRP-02/03; copy -> native clipboard; rotate -> API-GRP-05; leave -> API-GRP-06; kick target -> API-GRP-07. Cancel dialog performs no request. On success refresh group state; repeat actions only as server contract allows.
 
-API-GRP-01 create, 02 list, 03 detail, 04 join, 05 rotate invite, 06 leave, 07 kick. Use only documented payloads/errors; no invitation API beyond these contracts.
+## 13. Input fields and validation rules
+Create group body includes `name`; use only API-defined constraints (no max length found in endpoint contract). Join input trims and uppercases using Locale.ROOT before sending; code is CSPRNG 10-char uppercase alphanumeric excluding ambiguous `0/O/1/I/l`; server normalizes/validates and rate limits 10/15m. No client check can establish expiry or membership.
 
-References: [API endpoint specification](../04-api-and-events/02.endpoints-specification.md), [API conventions](../04-api-and-events/01.api-conventions-and-errors.md), [event contracts](../04-api-and-events/03.event-message-contracts.md). The API contract is immutable for this work.
+## 14. Business rules
+User belongs to max 5 active groups; each group max 5 members; group starts with creator and supports small group 2–5. Invite valid 24 hours. Every member can view/copy code/members. Only admin rotates or kicks; self-kick forbidden. Leaving/kicking unshares that person's GROUP expenses and deletes reactions; if <=1 remains group soft-deletes; if admin leaves with >=2, server promotes by joined_at ASC then user_id ASC.
 
-## 8. Navigation requirements
+## 15. Data requirements
+Group list id/name/myRole/memberCount. Detail adds inviteCode/inviteExpiresAt/members with userId/displayName/avatarUrl/role/joinedAt. Never persist invite code in logs/analytics. Client cache is invalidated on membership change.
 
-Group list → group detail/feed; create/join flows return to group list/detail per verified Figma. Feed FE-SCR-05 and group analytics FE-SCR-07 depend on membership.
+## 16. API integration requirements
+API-GRP-01 POST `/api/v1/groups`; 02 GET `/groups`; 03 GET `/groups/{groupId}`; 04 POST `/groups/join`; 05 POST `/{groupId}/invite/rotate`; 06 POST `/{groupId}/leave`; 07 DELETE `/{groupId}/members/{userId}`. Use exact schemas/errors; no invite endpoint or contract changes.
 
-## 9. Shared components
+## 17. Loading state
+Initial list/detail, create/join submit, rotate, leave and kick have scoped pending states. Disable duplicate mutation for same action. Preserve form input on retry where safe; after membership mutation invalidate stale detail/feed/analytics immediately.
 
-Group row/card, member list/avatar, invite code panel/copy affordance, role badge, create/join form, admin action menu, confirmation dialog, capacity/expiry error.
+## 18. Empty state
+No groups -> Figma-defined group empty state. Do not invent join/create CTA placement; use only actions shown in Figma. Empty members is not expected for active group, but if returned show a data error/reload rather than fabricated state.
 
-## 10. Acceptance criteria
+## 19. Success state
+Create/join returns group data and refreshes list/detail; copy indicates copied code; rotate shows new code and expiry; leave routes to list; kick updates member list. Group soft deletion returns user to group list. Exact toast/route is Figma-dependent.
 
-List/detail respect membership; create/join surfaces server constraint failures; invite copy works for members; rotate/kick controls are admin-only; leave/kick results refresh group and invalidate dependent feed/analytics state; no stale group data remains accessible after membership ends.
+## 20. Error state
+Map `USER_GROUP_LIMIT_EXCEEDED`, `GROUP_MEMBER_LIMIT_EXCEEDED`, `GROUP_INVITE_EXPIRED`, `ALREADY_GROUP_MEMBER`, `FORBIDDEN_GROUP_ADMIN_ONLY`, `CANNOT_KICK_SELF`, `NOT_GROUP_MEMBER`, and `RATE_LIMITED`. On membership denied clear protected group data. Retry network/5xx; do not locally fake a successful role/member change.
 
-## 11. Test scenarios
+## 21. Permission requirements
+No OS permission for group membership. Clipboard is OS/app service, no runtime permission normally required. Whether native share sheet is used to send codes is not documented; do not add it until Figma/product approval.
 
-Scenario coverage: 5-group cap; 5-member cap; expired/reused invite; duplicate membership; copy code; non-admin rotate/kick denied; self-kick blocked; admin and member leave; group closes at <=1; removed user's shared expenses disappear from feed.
+## 22. Navigation behavior
+Pass groupId for detail/feed. Create/join success destination follows Figma. Leave/kick/soft-delete returns from invalid group routes and clears FE-SCR-05/07 group data. Back and confirmation sheet behavior remains unverified.
 
-## 12. Dependencies and implementation order
+## 23. Internationalization requirements
+Group labels, role names, invite expiry, errors and success states use vi/en keys. Invite code and identifiers remain unchanged. Avoid exposing raw API messages.
 
-Order 2 after auth; required by FE-SCR-04 sharing, FE-SCR-05 feed, FE-SCR-07 group analytics. Native clipboard/share implementation only if supported by Figma flow and OS integration.
+## 24. Accessibility requirements
+Announce group/member counts and role; copy-code button has explicit label/result; admin action menus and confirmation dialogs have logical screen-reader order; touch targets, contrast and 200% text requirements apply.
 
-## Open questions / blockers
+## 25. Edge cases
+Expired invite, invalid code, full group/user cap, already member, rotated code while details open, concurrent join/leave/kick, admin leaves and role transfer, group soft-deleted at <=1, self-kick, network lost after mutation, membership removed while feed/analytics route is active.
 
 - Figma frame names, exact screen count, visual variants, component names, and prototype edge cases require connected-file inspection.
 - Source code, dependency versions, existing navigation/state/network/components, and native project configuration are absent from this repository snapshot; implementation-level reuse and compatibility remain unknown.

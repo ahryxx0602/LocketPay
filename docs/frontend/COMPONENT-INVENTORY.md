@@ -8,11 +8,14 @@ No source component library or dependency manifest exists in the reviewed reposi
 
 Accordingly, **existing reusable components cannot be confirmed**. The “shared primitives” below are components to implement once during the approved frontend foundation and reuse, not an inventory of components already present in source.
 
+**Status for every listed component:** source existence is unverified because `mobile/` source is absent from this repository snapshot. Treat a responsibility as “create once if no equivalent exists” only after checking the actual app source; do not create a duplicate if the connected implementation already has an equivalent. Exact Figma names/variants are also pending.
+
 ## Shared primitives
 
 | Canonical responsibility | Reused by | Expected props / behavior |
 |---|---|---|
 | `AppScreen` / safe-area layout | All | `children`, optional title/header/scroll mode; common safe-area, background, keyboard and scroll behavior; no feature business logic |
+| `AppHeader` | Screens with documented Figma header | Title, optional back/action slots and accessibility labels; do not impose on frames without a header |
 | `Button` | All | `label`, semantic `variant`, `onPress`, optional `disabled`, `loading`, `leadingIcon`, `trailingIcon`, accessibility label; prevents repeated activation while loading |
 | `TextField` | Auth, expense, group, profile | `label`, controlled `value`/`onChangeText`, optional hint/error, input type, secure-entry, disabled; translated copy and accessible error relationship |
 | `InlineNotice` / `ErrorState` | All | Semantic status, translated title/body, optional retry callback; do not expose raw server messages |
@@ -30,6 +33,8 @@ Accordingly, **existing reusable components cannot be confirmed**. The “shared
 | `ReceiptImage` | Capture, OCR review, feed | Local image reference or documented URL, alt/accessibility description and loading/error/expiry callbacks; never fetch a feed image through the wrong API |
 | `PaginationList` | Expense history, group feed | Items, opaque cursor state, `hasMore`, refresh/load-more callbacks; deduplicates records and exposes busy/error states |
 | `AppNavigation` / auth guard | All routes | Typed route registry, auth state, reset/invalidation actions; exact navigator and visible hierarchy must map to Figma |
+| `TabBar` / `NavigationBar` | Only if shown in Figma | Typed active destination and navigation callbacks; one app-wide implementation, not independent feature tabs |
+| `SearchField` | No current FE-SCR API supports search | Do not create until Figma and API/business requirements establish a search interaction |
 
 Names above are semantic canonical names. Final file exports can use project naming convention but must map one-to-one to this registry; a feature must not create a second component for the same responsibility.
 
@@ -37,6 +42,7 @@ Names above are semantic canonical names. Final file exports can use project nam
 
 - Authentication: Google sign-in control, password visibility control, verification/recovery form, Tier 2 consent explanation. The FE-SCR-01 consent modal and FE-SCR-08 profile setting bind to one `acceptTier2Consent` value and API-IAM-07 behavior; do not create two independent consent states.
 - Capture: camera/image intake controls and native share handoff UI.
+- Capture services (not visual components): metadata validator for `food|bill|receipt` allowlist; separate on-device image-labeling adapter (`>=0.70` category suggestion). Source status unknown; format/transport for metadata unresolved.
 - OCR/expense: OCR review editor, manual expense form, retry control, image preview.
 - History: visibility selector and expense edit form.
 - Groups: invite code panel, member/admin action menu, create/join forms.
