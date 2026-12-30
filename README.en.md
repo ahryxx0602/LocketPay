@@ -3,9 +3,11 @@
 > [!NOTE]
 > **Single Source of Truth (SSOT — `ADR-08`):** This English overview is synchronized with [`README.md`](README.md). For detailed technical specifications, always refer to the **Vietnamese SSOT** in [`docs/`](docs/README.md), [`AGENTS.md`](AGENTS.md), and [`04.master-traceability-matrix.md`](docs/05-architecture-fsm/04.master-traceability-matrix.md). *(Legacy drafts under `docs/en/` are `DEPRECATED`.)*
 
+
+**Personal savings.** Set a target and deadline, record contributions and withdrawals, compare recent spending and approve monthly budgets. External AI explanations require separate consent. [Planning specification](docs/01-business-requirements/07.financial-planning-and-savings.md) covers the proposed extension to 7 Java modules, 27 tables and 81 public HTTP operations.
 **Language:** [Tiếng Việt (SSOT)](README.md) | English
 
-> **Summary:** A personal and small-group (Couples / Families) expense tracking application combining **AI OCR** (reading paper receipts and bank transfer screenshots) with a **Locket-style receipt sharing feed**. This document outlines the problem statement, user flows, 1-month MVP scope, and system architecture.
+> **Summary:** A personal and small-group (Couples / Families) expense tracking application combining **AI OCR** (reading paper receipts and bank transfer screenshots) with a **Locket-style receipt sharing feed**. This document outlines the problem statement, user flows, MVP scope, and system architecture.
 
 ---
 
@@ -14,7 +16,7 @@
 - [2. User Experience & Core Workflows](#2-user-experience--core-workflows)
   - [2.1. Main Flow Diagram](#21-main-flow-diagram)
   - [2.2. Step-by-Step Breakdown](#22-step-by-step-breakdown)
-- [3. MVP Scope (1 Month) & Privacy Rules](#3-mvp-scope-1-month--privacy-rules)
+- [3. MVP Scope & Privacy Rules](#3-mvp-scope--privacy-rules)
   - [3.1. MVP vs. Phase 2 Breakdown](#31-mvp-vs-phase-2-breakdown)
   - [3.2. Privacy Model for Couples & Families](#32-privacy-model-for-couples--families)
 - [4. System Architecture & Tech Stack](#4-system-architecture--tech-stack)
@@ -68,13 +70,13 @@ flowchart LR
 
 ---
 
-## 3. MVP Scope (1 Month) & Privacy Rules
+## 3. MVP Scope & Privacy Rules
 
 ### 3.1. MVP vs. Phase 2 Breakdown
 
-To ship a stable core product within **4 weeks**, features are strictly scoped:
+Week 4 is a core integration milestone. The full MVP including savings, financial AI and verification is estimated at 6–8 weeks. See the [delivery plan](docs/07-operations-and-quality/03.deployment-and-operations.md#delivery-plan).
 
-| Module | MVP Scope (1 Month) | Phase 2 (Post-MVP Expansion) |
+| Module | MVP Scope | Phase 2 (Post-MVP Expansion) |
 | :--- | :--- | :--- |
 | **Auth & Devices** | Email + **Google OAuth** sign-in, user profile, multi-device FCM token registration. | Apple Sign-In, advanced biometrics. |
 | **Capture & AI OCR** | In-app Camera + **Native Share Sheet**, Hybrid AI OCR returning JSON + 1-tap confirmation screen. | Voice logging, automated bank notification listener (Android). |
@@ -123,9 +125,9 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Mobile App** | **React Native + TypeScript** | Cross-platform UI (iOS/Android), Camera, OCR confirmation screen, Group Feed, Analytics. |
 | **Native Extensions** | **Swift (Share Extension)** & **Kotlin (Share Intent)** | Receives receipt images shared directly from banking apps into LocketPay. |
-| **Core Backend** | **Java 21 + Spring Boot 3 (Bounded Context Maven Multi-Module)** | Organized into `shared-kernel` + 4 `context-*` modules (`identity`, `group`, `expense-ocr`, `feed-media`) + `locketpay-start`, with 4-layer Clean Hexagonal architecture inside each context. |
+| **Core Backend** | **Java 21 + Spring Boot 3 (Bounded Context Maven Multi-Module)** | Organized into `shared-kernel` + 5 `context-*` modules (`identity`, `group`, `expense-ocr`, `feed-media`, `financial-planning`) + `locketpay-start`, with 4-layer Clean Hexagonal architecture inside each context. |
 | **AI & Data Service** | **Python 3.11+ (FastAPI + Pydantic + Pandas)** | **Runtime:** Cleans OCR text, calls LLM, validates JSON Schema. **Offline:** Uses **Pandas** on pseudonymized metrics (`V_OCR_EVAL_SANITIZED`) to evaluate per-bank OCR accuracy. |
-| **Database** | **PostgreSQL 16** | Stores 16 core/operational tables (including Transactional Outbox, OCR DLQ, Recon Jobs, Audit Logs, Deletion Tombstones) and `JSONB` for AI. |
+| **Database** | **PostgreSQL 16** | Stores 27 core/operational tables (including Transactional Outbox, OCR DLQ, Recon Jobs, Audit Logs, Deletion Tombstones) and `JSONB` for AI. |
 | **Cache & Queue** | **Redis 7** (`noeviction`) | Stores `Idempotency-Key`, `token_version` (2-layer sync + Outbox), Rate Limits, OCR Quota `30/10`, and Redis Streams. |
 | **Object Storage** | **AWS S3** | Stores receipts at `receipts/{user_id}/{uuid}.webp` (local HMAC Presigned URLs `60–90s`) & an independent External Tombstone Ledger bucket. |
 | **Push Notifications** | **Firebase Cloud Messaging (FCM)** | Delivers privacy-safe push notifications (no `amount`/`merchant`/image URLs) with delivery status logging. |
@@ -136,7 +138,7 @@ flowchart TB
 
 1. **Why 2-Tier Hybrid AI OCR instead of sending raw images straight to LLMs?**
    - *Tier 1 (Ultra-low cost):* The phone extracts raw text for free via ML Kit / Apple Vision $\to$ Python FastAPI cleans noise, masks basic account/phone patterns, and normalizes Vietnamese currency/date formats (`50k`, `50.000đ`) $\to$ sends text to a lightweight LLM (`Gemini Flash-Lite` / `GPT-4o-mini`) for JSON extraction. This targets an **estimated 70–90% reduction in token costs** *(to be benchmarked in Phase 4 against direct multimodal image calls)*.
-   - *Tier 2 (Fallback):* Compressed images are sent to a Multimodal LLM only when extracted text is incomplete/complex, **the user has opted into `tier2_multimodal_consent_at`**, and the **fail-closed Kill-Switch (`TBL-SYSTEM-CONFIGS`)** is enabled.
+   - *Tier 2 (Fallback):* Compressed images are sent to a Multimodal LLM only when extracted text is incomplete/complex, **the user has opted into `tier2_multimodal_consent_at`**, and the **fail-closed Kill-Switch (`TBL-SYSTEM-CONFIGS`)** is enabled. Spring rechecks consent and configuration after text extraction before dispatching a separate image request.
 2. **Why use local HMAC Presigned URLs with AWS S3?**
    - Mobile uploads and fetches images directly with S3 using short-lived **Presigned URLs** (`60s–90s`, never cached in Redis to prevent post-leave leakage), offloading media bandwidth from the backend while enforcing `PRIVATE`/`GROUP` permissions on every request.
 3. **Why persist both `raw_ocr_json` and `user_corrected_json` in PostgreSQL?**
@@ -146,7 +148,7 @@ flowchart TB
 ---
 
 ## 5. Technical Documentation (Vietnamese SSOT — `docs/`)
-> **Start here:** See [`docs/README.md`](docs/README.md) and [`AGENTS.md`](AGENTS.md) (`ADR-01..08`). *(Note: `docs/en/` is deprecated and kept only for historical reference.)*
+> **Start here:** See [`docs/README.md`](docs/README.md) and [`AGENTS.md`](AGENTS.md) (`ADR-01..12`). *(Note: `docs/en/` is deprecated and kept only for historical reference.)*
 
 - **Business Requirements:** [`01-business-requirements/`](docs/01-business-requirements/00.index.md)
 - **Domain Model & Events:** [`02-domain-model/`](docs/02-domain-model/01.ubiquitous-language.md)
