@@ -39,6 +39,9 @@ Thực hiện kiểm toán hộp trắng (White-Box Code Audit, **STRICT READ-ON
 - HTTP client có serialize các request refresh để chỉ gọi refresh một lần khi nhiều request cùng gặp `401` không?
 - Token có nằm trong Keychain / Keystore secure storage, giữ cố định `Idempotency-Key` khi retry, và polling `45s` cho `FE-SCR-03` không?
 - Native Share Sheet, WebP, on-device OCR, FCM, OS minimum và accessibility có đạt `FE-QA-01`, `FE-QA-09`, `FE-QA-10`, `FE-QA-11` không?
+- Feature scope có khớp `docs/frontend/FE-SCR-01..08.md`, Figma và shared `DESIGN-SYSTEM.md`, `ARCHITECTURE.md`, `NAVIGATION-FLOW.md`, `COMPONENT-INVENTORY.md`, `I18N-SPECIFICATION.md`, `UI-CONSISTENCY-RULES.md` không? Có component/style/navigation duplication hoặc hardcoded UI text không?
+- FE-SCR-02 có gate image metadata `food | bill | receipt` trước upload và giữ gate riêng với no-text image-labeling category suggestion `>= 0.70` không? Không được tự giả định metadata format/API transport hoặc coi client validation là server security.
+- Có state/error/validation/test coverage theo assigned feature spec, 2 locale, touch target, contrast và 200% text scale không?
 
 ### D. React Web Admin (`admin-web/`)
 - Web admin có entrypoint/build độc lập với mobile, route guard theo role, API authorization và Zero-Trust origin protection không?

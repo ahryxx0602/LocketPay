@@ -31,7 +31,7 @@ mobile/
 
 Feature folders own feature screens, feature-specific state, validation, and API adapters. Shared code belongs in `core` only when it is genuinely reused and approved. Keep native code behind typed interfaces; do not spread platform checks across feature screens.
 
-Exact filenames, state-management/navigation libraries, dependency versions, test tooling, and API client library are not established because app source/package manifests are absent. The frontend lead must choose and record those foundation decisions once before parallel feature implementation. Feature contributors must not independently select competing libraries.
+Exact filenames, Expo versus React Native CLI, state-management/navigation libraries, dependency versions, test tooling, and API client library are not established because app source/package manifests are absent. The frontend lead must choose and record those foundation decisions once before parallel feature implementation. Feature contributors must not independently select competing libraries. Do not claim Expo Go support until native module and extension requirements have been checked against the actual app configuration.
 
 ## Dependency direction and ownership
 
@@ -48,6 +48,24 @@ Exact filenames, state-management/navigation libraries, dependency versions, tes
 - Create reusable hooks for lifecycle-bound operations (pagination, cancellable reads, OCR polling, auth/session state) only where the same behavior needs a stable interface. Hooks must clean up listeners/timers and prevent stale responses from replacing current state.
 - Do not choose a state/cache/query library independently per feature. The foundation owner selects and records one approach after inspecting the actual app manifest/source.
 
+## Screens, forms, TypeScript models, and errors
+
+- A screen composes shared UI and feature-owned components, starts feature actions, and renders state. It must not contain raw HTTP calls, native file plumbing, token logic, metadata parsing, or duplicated business rules.
+- Shared components render props/callbacks and accessibility semantics; they do not own feature API requests. Hooks coordinate feature lifecycle/state and delegate to repositories or platform adapters.
+- Feature services/use-cases coordinate domain operations (for example capture pipeline or group leave). Utilities are pure formatting/normalization helpers with no hidden API or navigation side effects.
+- Keep transport DTOs aligned 1:1 with API docs. Add separate view models for display formatting only. Model finite API enums as explicit TypeScript unions; do not coerce unknown server values into a valid business state.
+- Forms use controlled/typed values and a single source for field validation. Validate only documented rules client-side; backend remains authoritative. Do not select a form/schema library until the actual project manifest is inspected.
+- Normalize API errors centrally by HTTP status + documented error code, then let feature UI map to translated messages/actions. Network, validation, auth, conflict and not-found conditions remain distinguishable. Never show untrusted raw server text.
+- Avoid logging access/refresh tokens, auth/link tokens, FCM tokens, raw OCR text, metadata contents, receipt image data, invite codes, or private expense values. Debug logs should use safe operation IDs and non-sensitive status codes only; redact URLs that contain signed query values.
+
+## Authentication, storage, media, and i18n ownership
+
+- Auth/session service owns token restore, one-flight refresh, logout cleanup and auth gate. Feature screens never read or write tokens directly.
+- Preferences storage owns non-sensitive settings (including explicit locale choice); secure storage owns session tokens. Never persist private expense data as an accidental side effect of navigation state.
+- `core/media` owns source handles, permission/error mapping, dimensions/bytes and WebP output. `core/media/metadata` (or equivalent approved adapter) reads the leader-required metadata format once that schema is confirmed and compares canonical label values. It is separate from `core/ocr` text extraction and separate from image-labeling model suggestions.
+- `core/ocr` owns supported on-device text extraction and UTF-8 byte-safe output. The documented no-text image-labeling model adapter suggests a category at confidence >=0.70; it does not validate metadata labels or create an expense.
+- `core/i18n` owns locale detection, stored preference, resource loading, runtime language switch, and date/number/currency formatters. Feature modules own namespaced translation resources.
+
 ## API and state rules
 
 - Preserve every API method, path, request/response field, casing, envelope, header, error, auth rule, and semantic in `docs/04-api-and-events/`.
@@ -55,6 +73,7 @@ Exact filenames, state-management/navigation libraries, dependency versions, tes
 - Serialize concurrent `401` refreshes into exactly one `POST /api/v1/auth/refresh`, store rotated tokens, then replay pending requests; there is no server grace window.
 - Use one UUID v4 `Idempotency-Key` per OCR/manual create action and retain it across retries of that same action.
 - OCR capture flow: WebP, max edge 1600 px, under 2 MB; on-device OCR text <=16,384 UTF-8 bytes; API-OCR-01 presigned policy; direct S3 upload; API-OCR-02 create. Backend remains responsible for asynchronous OCR orchestration and authoritative state.
+- Image metadata pre-validation: before branching into OCR/manual image flow or upload, read the leader-required label metadata and allow only canonical `food`, `bill`, or `receipt`. Treat metadata validation as a client UX gate, not a security boundary; backend must independently enforce the rule. Current API contracts do not define metadata format, transport, persistence, or rejection response, so do not add request fields or claim server enforcement is implemented until backend/product resolves that contract.
 - OCR status observation: poll API-EXP-03 at 2s → 3s → 5s, total max 45s, and listen for OCR FCM wakeups; FCM is not the only completion mechanism.
 - Send mutation `version` and `If-Match: "<version>"` for API-EXP-07 delete. Handle `409 EXPENSE_VERSION_CONFLICT` by refetching current detail. Share changes are PRIVATE ↔ GROUP; GROUP A → GROUP B requires unshare first.
 - Cancel obsolete reads and avoid stale responses overwriting newer screen state. Client cancellation does not prove a POST was not processed; rely on idempotency for create operations.
@@ -82,7 +101,8 @@ Confirmed consistency: all feature specs preserve fixed API contracts, use the d
 1. Tier 2 consent appears in FE-SCR-01 and FE-SCR-08. The existing screen catalog specifies a consent modal on FE-SCR-01 and a persistent setting on FE-SCR-08. Treat these as two entry points to the same `acceptTier2Consent` value and API-IAM-07 behavior, not separate consent states. Exact presentation/timing must still be checked in Figma.
 2. Feature specs describe conceptual screen groups, not verified frame counts. Exact screen/overlay inventory and transition destinations require Figma access.
 3. The FE-SCR-05 -> expense detail destination and FE-SCR-02 -> post-submit destination are described as conditional in feature docs. Confirm actual prototype links.
-4. The plan lists FE-SCR-06 before capture due to group dependencies. FE-SCR-02 can proceed independently after shared auth/platform foundation; this is sequencing, not a business-flow requirement.
+4. Image metadata validation is required by the latest task/leader instruction, but no repository source defines metadata carrier/schema, producer, normalization, multiple-label handling, or backend transport/validation. FE-SCR-02 blocks implementation of the end-to-end validation contract until these are confirmed. Mobile must fail closed for missing/unreadable/invalid/unsupported label data until a product decision says otherwise.
+5. The plan lists FE-SCR-06 before capture due to group dependencies. FE-SCR-02 can proceed independently after shared auth/platform foundation; this is sequencing, not a business-flow requirement.
 
 ## Tài chính cá nhân
 

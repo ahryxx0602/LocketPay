@@ -1,6 +1,6 @@
 # Mục Lục & Hướng Dẫn Cấu Trúc Tài Liệu Kỹ Thuật LocketPay (`docs/README.md`)
 
-> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 7 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 React Native/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.
+> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 8 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 React Native/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.
 > *(Lưu ý: Thư mục `docs/en/` là bản nháp cũ đã gắn nhãn `DEPRECATED`, tuyệt đối không dùng để code).*
 
 ---
@@ -34,6 +34,8 @@ flowchart LR
 | **Python AI / Data Dev (1 người)** | 1. [`04.ocr-and-expenses.md`](01-business-requirements/04.ocr-and-expenses.md) (`REQ-OCR-02..03`) $\to$ 2. [`03.event-message-contracts.md`](04-api-and-events/03.event-message-contracts.md) & [`API-INT-01`](04-api-and-events/02.endpoints-specification.md#api-int-01) $\to$ 3. [`V-OCR-EVAL-SANITIZED`](03-database-design/01.schema-and-erd.md#v-ocr-eval-sanitized) |
 | **React Native, React Web & Native Dev (2 người)** | 1. Trọn bộ [`06-frontend-architecture/01..05`](06-frontend-architecture/01.frontend-architecture-and-standards.md) (`mobile/` & `admin-web/` tách biệt) $\to$ 2. [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) & [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) $\to$ 3. [`locketpay-postman-collection.json`](locketpay-postman-collection.json) |
 | **QA & DevOps (1 người)** | 1. [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) $\to$ 2. Các tiêu chí `AC-*` trong `01-business-requirements/02..06` $\to$ 3. [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) (`FE-QA-01..11`) $\to$ 4. Trọn bộ [`07-operations-and-quality/`](07-operations-and-quality/01.testing-strategy.md) |
+
+> **Bổ sung Frontend implementation handoff:** Mobile developer và Codex phải đọc [docs/frontend/README.md](frontend/README.md), [FE-IMPLEMENTATION-PLAN.md](frontend/FE-IMPLEMENTATION-PLAN.md), đặc tả `FE-SCR-01..08` và các shared standards trong `docs/frontend/`. Đây là tài liệu triển khai chi tiết bổ sung; các yêu cầu/ID canonical vẫn truy về `docs/01-business-requirements/`, `docs/06-frontend-architecture/`, API/FSM và `docs/05-architecture-fsm/04.master-traceability-matrix.md`. Không tạo ID nghiệp vụ/API/FSM mới chỉ trong handoff này.
 
 ---
 
@@ -100,7 +102,16 @@ flowchart LR
 | [`05.success-metrics.md`](07-operations-and-quality/05.success-metrics.md) | `Metrics` | 8 chỉ số nghiệm thu sản phẩm (Accuracy, Latency p95, Correction Rate, Delivery Rate) & benchmark chi phí token. |
 
 
-
+### Phân hệ 08 — Dữ Liệu, Huấn Luyện & Vận Hành AI/ML (`08-ai-ml/`)
+| File | Phạm vi | Nội dung cốt lõi |
+| :--- | :---: | :--- |
+| [`README.md`](08-ai-ml/README.md) | Chỉ mục | Phạm vi tài liệu AI/ML và thứ tự triển khai theo pipeline OCR hiện tại. |
+| [`01.dataset-sources.md`](08-ai-ml/01.dataset-sources.md) | Nguồn dữ liệu | Dataset công khai, giới hạn giấy phép và kế hoạch thu thập ảnh hóa đơn/biên lai riêng. |
+| [`02.data-governance.md`](08-ai-ml/02.data-governance.md) | PII & consent | Provenance, phân loại dữ liệu, đồng ý huấn luyện, giảm thiểu PII, retention và xóa dữ liệu. |
+| [`03.training-workflow.md`](08-ai-ml/03.training-workflow.md) | OCR/KIE | Chuẩn hóa nhãn, chia tập, baseline, huấn luyện/tinh chỉnh và quản lý phiên bản dataset/model. |
+| [`04.evaluation-and-release.md`](08-ai-ml/04.evaluation-and-release.md) | Đánh giá & phát hành | Metrics, kiểm thử hồi quy, benchmark, rollout/rollback và tích hợp với OCR hai tầng hiện tại. |
+| [`05.public-references.md`](08-ai-ml/05.public-references.md) | Nghiên cứu công khai | Paper, benchmark và pipeline OCR/KIE gần với bài toán hóa đơn tiếng Việt của LocketPay. |
+| [`06.expense-image-ml-design.md`](08-ai-ml/06.expense-image-ml-design.md) | Phân loại ảnh chi tiêu | Hóa đơn/biên lai OCR và ảnh món ăn/đồ vật nhập tay; đề xuất schema, dataset và phạm vi ML. |
 
 
 ---

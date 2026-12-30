@@ -1,67 +1,97 @@
-# FE-SCR-05: Group feed
+# FE-SCR-05 — Group Feed
 
-> Status: implementation specification draft derived from repository contracts. Figma-specific details are pending access and must be reconciled before visual/flow sign-off. No API changes are proposed.
+> Contract-grounded specification. Figma frame names and swipe/navigation details remain unverified. API contract is unchanged.
 
-## 1. Feature overview
+Figma source: [LocketPay Mobile Product Design](https://www.figma.com/design/hJFmfZ6skNWTgQnUUIYusX/LocketPay-%E2%80%94-Mobile-Product-Design?node-id=3-3&t=jDLDWQTSXT2g9Vho-1). Frame/node IDs and prototype edges for this feature remain unverified.
 
-Display confirmed group-shared expenses in a Locket-style feed and support the documented five reaction choices.
+Implementation must follow [DESIGN-SYSTEM](DESIGN-SYSTEM.md), [ARCHITECTURE](ARCHITECTURE.md), [NAVIGATION-FLOW](NAVIGATION-FLOW.md), [COMPONENT-INVENTORY](COMPONENT-INVENTORY.md), [I18N-SPECIFICATION](I18N-SPECIFICATION.md), and [UI-CONSISTENCY-RULES](UI-CONSISTENCY-RULES.md).
 
-## 2. Figma references
+## 1. Feature ID and name
+`FE-SCR-05` — Group Feed Kiểu Locket.
 
-- File: [LocketPay Mobile Product Design](https://www.figma.com/design/hJFmfZ6skNWTgQnUUIYusX/LocketPay-%E2%80%94-Mobile-Product-Design?node-id=3-3&t=jDLDWQTSXT2g9Vho-1)
-- Feature catalogue label: Group feed.
-- Frame/component/node IDs and prototype links: **not inspected — connector not connected**. The screen list below comes from project docs and is not a claim about Figma frame names. Map actual Figma frames, variants and flows before implementation sign-off.
-- Contract and requirement anchors: see linked requirements and endpoints below.
+## 2. Feature overview
+Display group-shared confirmed expenses with receipt image URL when available, amount, spender, category and the five supported reactions.
 
-## 3. Screen list
+## 3. Business purpose
+Let authorized group members see explicitly shared expense activity and react without exposing private/internal OCR data.
 
-Documented scope: group feed card with receipt image, amount, spender and reaction bar; group selection/switching may be provided by FE-SCR-06/navigation and needs Figma confirmation.
+## 4. Scope
+API-FEED-01 cursor feed; API-FEED-02 upsert/change reaction; API-FEED-03 remove own reaction; FCM-driven first-page refresh; signed image URL supplied as `receiptImageUrl` in feed DTO.
 
-## 4. User flow
+## 5. Out of scope
+Private expenses, comments, new reaction types, image URL signing on client, expense editing, group management, and notification content containing financial data.
 
-Select/open group → load feed with cursor → render eligible shared expenses → user adds/changes own reaction (PUT) or removes it (DELETE) → paginate with opaque cursor; FCM EXPENSE_SHARED refreshes first page.
+## 6. Preconditions
+Signed-in current group member/admin; valid `groupId`. API membership check is authoritative. Image URL may be null for manual expense without image and expires after about 90 seconds.
 
-## 5. UI requirements
+## 7. Entry points
+Group selection/detail route via FE-SCR-06. Figma prototype may define another path; none is verified. FCM `EXPENSE_SHARED` may refresh current feed, not navigate automatically unless Figma specifies.
 
-Initial/loading/refresh, empty group feed, page append, image URL loading/error, feed error/retry, reaction pending/success/error, FCM refresh. Card contents are constrained to API allowlisted DTO; visual layout must follow verified Figma.
+## 8. User flow
+Select group → load first feed page → render authorized API DTO → paginate using opaque `nextCursor` → tap one of five reactions to add/change or tap selected reaction to remove → update from API response → FCM event refreshes first page. Membership failure invalidates group feed state.
 
-Follow [DESIGN-SYSTEM](DESIGN-SYSTEM.md), [ARCHITECTURE](ARCHITECTURE.md), [NAVIGATION-FLOW](NAVIGATION-FLOW.md), [COMPONENT-INVENTORY](COMPONENT-INVENTORY.md), [I18N-SPECIFICATION](I18N-SPECIFICATION.md), and [UI-CONSISTENCY-RULES](UI-CONSISTENCY-RULES.md). Apply the existing accessibility and QA requirements; preserve exact Figma appearance after access.
+## 9. Screen structure
+Documented feed card includes image where present, amount, spender, five reactions. Swipe direction, card size, header, group switch, empty/overlay screens and item tap destination are not Figma-verified.
 
-## 6. Business logic
+## 10. UI component breakdown
+Shared `PaginationList`, `Card`, `ReceiptImage`, `Avatar`, `VndAmount`, `CategoryLabel`, `ReactionBar`, `LoadingState`, `EmptyState`, `ErrorState`. No private expense detail component in this feed unless Figma and API expose a permitted route.
 
-Only authorized group members can read feed. Feed contains confirmed, GROUP-visible, non-deleted expense data. Reactions are one user's current choice among fixed five; unshare/member removal/deletion can remove reactions server-side. Do not synthesize PRIVATE details.
+## 11. Component behavior
+Use `receiptImageUrl` returned from API-FEED-01; do not call API-EXP-04 per feed item. Null URL renders no-image treatment from Figma. URL expiry/error is handled at item level; refresh feed to obtain new signed URLs. Reaction counts/current reaction are API state; do not invent totals.
 
-## 7. API requirements
+## 12. User interactions
+Load page -> GET API-FEED-01 with groupId/cursor/limit. Choose one of ❤️ 🔥 💸 😮 👍 -> PUT API-FEED-02 `{emoji}`. Choose current reaction to remove -> DELETE API-FEED-03. Pending action disables duplicate taps for same item; success reconciles with returned `myReaction`; failure restores server value.
 
-API-FEED-01 GET group feed, including each item's `receiptImageUrl`; API-FEED-02 PUT reaction; API-FEED-03 DELETE own reaction. Use the feed URL returned by API-FEED-01 for feed cards; do not call API-EXP-04 for every card. API-EXP-04 is the separate owner expense-image endpoint.
+## 13. Input fields and validation rules
+Route groupId must be valid ID and membership confirmed by API. Cursor is opaque Base64URL; limit is 1..50/default 20. Reaction must exactly match the five allowlisted values; no free text or custom emoji.
 
-References: [API endpoint specification](../04-api-and-events/02.endpoints-specification.md), [API conventions](../04-api-and-events/01.api-conventions-and-errors.md), [event contracts](../04-api-and-events/03.event-message-contracts.md). The API contract is immutable for this work.
+## 14. Business rules
+Only `GROUP`, `CONFIRMED`, non-deleted items of current group are returned. Reaction only applies to accessible eligible item; one current reaction per user/expense. Unshare/delete/member removal may remove reactions. FCM payload must not contain amount, merchant or image URL.
 
-## 8. Navigation requirements
+## 15. Data requirements
+Use API-FEED-01 allowlist DTO: item id, owner id/displayName/avatarUrl, amount/currency/category/merchant/note/timestamps, receiptImageUrl, reactionCounts, myReaction, cursor/hasMore. Never read or synthesize imageKey/raw OCR/corrected JSON.
 
-Group selection/detail → group feed; feed item opens only the detail surface present in verified Figma. Group management is FE-SCR-06; shared expense originates in FE-SCR-04.
+## 16. API integration requirements
+API-FEED-01 GET `/api/v1/groups/{groupId}/feed?cursor&limit`; API-FEED-02 PUT `/api/v1/expenses/{id}/reactions`; API-FEED-03 DELETE same reaction resource. Exact schema/error contract in API docs. API-FEED-01 signs `receiptImageUrl` for items with images; null otherwise. Do not call API-EXP-04 for feed cards.
 
-## 9. Shared components
+## 17. Loading state
+Initial page, page append, pull refresh and per-item reaction pending are separate. Preserve already loaded pages while appending. Deduplicate by expense ID and maintain API order `(sharedAt DESC, id DESC)`.
 
-Feed expense card, receipt image, spender identity, VND amount, reaction bar (❤️ 🔥 💸 😮 👍), cursor list, skeleton/empty/error states.
+## 18. Empty state
+`items=[]` with no more page -> Figma-defined no-shared-expenses state. Do not suggest creating a group unless Figma flow includes that action. `receiptImageUrl=null` is not an empty feed.
 
-## 10. Acceptance criteria
+## 19. Success state
+Reaction API response updates item state. New FCM shared event triggers first-page refresh and merge without duplicates. No separate optimistic success is shown before API response unless approved Figma interaction specifies an optimistic visual that can revert.
 
-Only API-provided authorized feed data is displayed; `receiptImageUrl` is consumed from API-FEED-01; cursor is treated as opaque; reactions send correct upsert/remove operation and reflect server result; duplicate FCM refresh does not duplicate items; pagination and refresh preserve ordering; expired image URL and feed errors are handled recoverably.
+## 20. Error state
+403 `NOT_GROUP_MEMBER` clears feed and routes back to group selection/detail decision; 404 item removed/unshared drops stale reaction/item on refresh; invalid emoji is a client defect; network failure retains feed and offers retry; expired image URL refreshes API-FEED-01. Map errors, do not show raw messages.
 
-## 11. Test scenarios
+## 21. Permission requirements
+No screen-level OS permission. FCM registration/notification permission lifecycle is owned by auth/profile platform setup. Feed continues to work via foreground refresh/poll/re-entry if silent FCM is delayed or denied.
 
-Scenario coverage: no shared items; multiple pages; image URL expiry; add/change/remove reaction; double-tap/network retry; removed membership/access; FCM duplicate/late; unshared/deleted expense disappears on refreshed feed.
+## 22. Navigation behavior
+Enter with groupId from FE-SCR-06. No confirmed feed-item tap destination; do not invent one. Back returns through Figma-defined group flow. FCM refreshes data and does not deep-link into a different group.
 
-## 12. Dependencies and implementation order
+## 23. Internationalization requirements
+Translate headings, empty/error feedback, action accessibility labels, reaction names and dates in vi/en. Keep reaction wire values unchanged. Use VND tabular amount format.
 
-Order 6; depends on FE-SCR-06 membership and FE-SCR-04 sharing, API-FEED-01..03 and notification registration/lifecycle. Figma feed interaction details unresolved.
+## 24. Accessibility requirements
+Each feed card has coherent accessible grouping and owner/amount/date/category description; reaction controls expose selected state/count and action label. Maintain reading order, 44x44pt/48x48dp, >=4.5:1, 200% text scale; chart/list scroll is screen-reader usable.
 
-## Open questions / blockers
+## 25. Edge cases
+Manual expense without image; expired signed URL; cursor empty/repeated/malformed; duplicate FCM event; FCM while app backgrounded; member kicked/leave; item unshared/deleted during reaction; 409/404 from concurrent mutation; reaction tap/network timeout.
 
-- Figma frame names, exact screen count, visual variants, component names, and prototype edge cases require connected-file inspection.
-- Source code, dependency versions, existing navigation/state/network/components, and native project configuration are absent from this repository snapshot; implementation-level reuse and compatibility remain unknown.
-- Resolve only against existing project/API docs or product/design confirmation. Do not fill gaps with new API fields, business rules, or invented UI states.
+## 26. Acceptance criteria
+Only API-allowed group data is shown; URL comes from feed DTO; null image is supported; cursor is opaque and pagination order stable; reaction operations match user action and API result; FCM refresh does not duplicate cards; removed membership invalidates data; no private/internal fields are displayed.
+
+## 27. Dependencies on other features
+FE-SCR-06 group membership/selection, FE-SCR-04 visibility changes, FE-SCR-01 session and FE-SCR-08 device registration/FCM lifecycle. Recommended order 6.
+
+## 28. Implementation notes
+Treat FCM as a wake-up signal. Keep cursor and page cache feature-owned. Avoid retaining signed URLs past expiry; refresh through API-FEED-01. Never retrieve media through the owner-only API unless the screen is specifically an owner expense detail.
+
+## 29. Unresolved questions
+Figma swipe/scroll model, card/empty/error variants, feed item tap behavior, exact FCM event name/data and refresh timing, and pagination UI. No code source exists to inspect current list/reaction component.
 
 
 ## Xử lý khi gián đoạn
