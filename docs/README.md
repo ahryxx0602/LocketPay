@@ -1,6 +1,6 @@
 # Mục Lục & Hướng Dẫn Cấu Trúc Tài Liệu Kỹ Thuật LocketPay (`docs/README.md`)
 
-> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 7 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 React Native/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.
+> **Nguồn Sự Thật Duy Nhất (Single Source of Truth — `ADR-08`):** Toàn bộ 8 phân hệ tài liệu Tiếng Việt trong thư mục `docs/` này là chuẩn thiết kế chính thức để team 6 người (**2 Java + 1 Python AI + 2 React Native/Native + 1 QA/DevOps**) triển khai code và nghiệm thu MVP.
 > *(Lưu ý: Thư mục `docs/en/` là bản nháp cũ đã gắn nhãn `DEPRECATED`, tuyệt đối không dùng để code).*
 
 ---
@@ -100,8 +100,17 @@ flowchart LR
 | [`04.error-recovery.md`](07-operations-and-quality/04.error-recovery.md) | `Recovery` | Transactional Outbox (`TBL-OUTBOX-EVENTS`), retry/DLQ, S3-DB Reconciliation Job & Disaster Recovery. |
 | [`05.success-metrics.md`](07-operations-and-quality/05.success-metrics.md) | `Metrics` | 8 chỉ số nghiệm thu sản phẩm (Accuracy, Latency p95, Correction Rate, Delivery Rate) & benchmark chi phí token. |
 
-### Báo Cáo Review & Changelog Kiến Trúc (`reviews/`)
-- Hồ sơ review/changelog `LOCKETPAY-DOCUMENTATION-REVIEW.md` và `LOCKETPAY-DOCUMENTATION-CHANGELOG.md` được nhắc trong lịch sử nhưng không có trong repository hiện tại; không dùng chúng làm nguồn yêu cầu.
+### Phân hệ 08 — Dữ Liệu, Huấn Luyện & Vận Hành AI/ML (`08-ai-ml/`)
+| File | Phạm vi | Nội dung cốt lõi |
+| :--- | :---: | :--- |
+| [`README.md`](08-ai-ml/README.md) | Chỉ mục | Phạm vi tài liệu AI/ML và thứ tự triển khai theo pipeline OCR hiện tại. |
+| [`01.dataset-sources.md`](08-ai-ml/01.dataset-sources.md) | Nguồn dữ liệu | Dataset công khai, giới hạn giấy phép và kế hoạch thu thập ảnh hóa đơn/biên lai riêng. |
+| [`02.data-governance.md`](08-ai-ml/02.data-governance.md) | PII & consent | Provenance, phân loại dữ liệu, đồng ý huấn luyện, giảm thiểu PII, retention và xóa dữ liệu. |
+| [`03.training-workflow.md`](08-ai-ml/03.training-workflow.md) | OCR/KIE | Chuẩn hóa nhãn, chia tập, baseline, huấn luyện/tinh chỉnh và quản lý phiên bản dataset/model. |
+| [`04.evaluation-and-release.md`](08-ai-ml/04.evaluation-and-release.md) | Đánh giá & phát hành | Metrics, kiểm thử hồi quy, benchmark, rollout/rollback và tích hợp với OCR hai tầng hiện tại. |
+| [`05.public-references.md`](08-ai-ml/05.public-references.md) | Nghiên cứu công khai | Paper, benchmark và pipeline OCR/KIE gần với bài toán hóa đơn tiếng Việt của LocketPay. |
+| [`06.expense-image-ml-design.md`](08-ai-ml/06.expense-image-ml-design.md) | Phân loại ảnh chi tiêu | Hóa đơn/biên lai OCR và ảnh món ăn/đồ vật nhập tay; đề xuất schema, dataset và phạm vi ML. |
+>>>>>>> 826c4ca4ec842cdb6dc88fee80c5b6d2b47e9547
 
 ---
 
