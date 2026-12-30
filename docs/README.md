@@ -102,11 +102,12 @@ flowchart LR
 | File | Phạm vi | Nội dung cốt lõi |
 | :--- | :---: | :--- |
 | [`README.md`](08-ai-ml/README.md) | Chỉ mục | Phạm vi tài liệu AI/ML và thứ tự triển khai theo pipeline OCR hiện tại. |
-| [`01.dataset-sources.md`](08-ai-ml/01.dataset-sources.md) | Nguồn dữ liệu | Dataset công khai, giới hạn giấy phép, khoảng trống ảnh chuyển khoản và kế hoạch thu thập dữ liệu riêng. |
+| [`01.dataset-sources.md`](08-ai-ml/01.dataset-sources.md) | Nguồn dữ liệu | Dataset công khai, giới hạn giấy phép và kế hoạch thu thập ảnh hóa đơn/biên lai riêng. |
 | [`02.data-governance.md`](08-ai-ml/02.data-governance.md) | PII & consent | Provenance, phân loại dữ liệu, đồng ý huấn luyện, giảm thiểu PII, retention và xóa dữ liệu. |
 | [`03.training-workflow.md`](08-ai-ml/03.training-workflow.md) | OCR/KIE | Chuẩn hóa nhãn, chia tập, baseline, huấn luyện/tinh chỉnh và quản lý phiên bản dataset/model. |
 | [`04.evaluation-and-release.md`](08-ai-ml/04.evaluation-and-release.md) | Đánh giá & phát hành | Metrics, kiểm thử hồi quy, benchmark, rollout/rollback và tích hợp với OCR hai tầng hiện tại. |
 | [`05.public-references.md`](08-ai-ml/05.public-references.md) | Nghiên cứu công khai | Paper, benchmark và pipeline OCR/KIE gần với bài toán hóa đơn tiếng Việt của LocketPay. |
+| [`06.expense-image-ml-design.md`](08-ai-ml/06.expense-image-ml-design.md) | Phân loại ảnh chi tiêu | Hóa đơn/biên lai OCR và ảnh món ăn/đồ vật nhập tay; đề xuất schema, dataset và phạm vi ML. |
 
 ---
 

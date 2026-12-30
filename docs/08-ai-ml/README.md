@@ -20,6 +20,7 @@ RAG không phải thành phần bắt buộc của OCR hiện tại. Nếu sau n
 3. [`03.training-workflow.md`](03.training-workflow.md): xây tập dữ liệu, baseline và huấn luyện.
 4. [`04.evaluation-and-release.md`](04.evaluation-and-release.md): đánh giá, tích hợp và phát hành.
 5. [`05.public-references.md`](05.public-references.md): bài báo, benchmark và triển khai công khai để tham khảo.
+6. [`06.expense-image-ml-design.md`](06.expense-image-ml-design.md): phân loại ảnh chi tiêu, đề xuất schema và kế hoạch dataset/train.
 
 ## Ranh giới với đặc tả hiện hành
 
