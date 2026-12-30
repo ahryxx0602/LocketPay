@@ -37,6 +37,14 @@ Standard height, min/max width, horizontal/vertical padding, radius, icon size, 
 6. API errors are mapped to translated user-facing states. Do not expose raw server messages or display a success state before server confirmation where the contract requires a response.
 7. Any requested variation must cite its Figma frame/variant and explain why it differs. If no design reference or requirement exists, report the gap for approval.
 
+## Inputs, layout, and state consistency
+
+- Text inputs with the same semantic role use one shared `TextField` contract. Keep height, horizontal/vertical padding, border/fill, corner radius, font style, label/placeholder treatment, and error spacing aligned with the corresponding Figma variant. Focused, error, disabled, and read-only states must be implemented consistently. Values are not assigned until Figma is accessible.
+- Search inputs are not currently required by the documented API/feature set. Do not add a search field or invent search behavior merely because the inventory lists it as a possible pattern.
+- Screen margins, section spacing, header structure, card padding, list row alignment, modal action order, and navigation safe-area placement must match Figma. Shared layout contexts use the same tokens; intentional Figma variants remain documented.
+- Cards, dialogs, bottom sheets, tabs, status badges, loading, empty, error, and success states use the shared contracts. Do not add feature-local colors, radii, shadows, or bespoke loading/error treatments for the same role.
+- A component can vary in dimensions when its context differs in Figma; same role in the same context must remain consistent. Record the Figma reference for every intentional contextual difference.
+
 ## Review checklist
 
 - Correct shared component and semantic variant used; no duplicate component introduced.

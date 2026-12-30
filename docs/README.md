@@ -35,6 +35,8 @@ flowchart LR
 | **React Native, React Web & Native Dev (2 người)** | 1. Trọn bộ [`06-frontend-architecture/01..05`](06-frontend-architecture/01.frontend-architecture-and-standards.md) (`mobile/` & `admin-web/` tách biệt) $\to$ 2. [`01.api-conventions-and-errors.md`](04-api-and-events/01.api-conventions-and-errors.md) & [`02.endpoints-specification.md`](04-api-and-events/02.endpoints-specification.md) $\to$ 3. [`locketpay-postman-collection.json`](locketpay-postman-collection.json) |
 | **QA & DevOps (1 người)** | 1. [`04.master-traceability-matrix.md`](05-architecture-fsm/04.master-traceability-matrix.md) $\to$ 2. Các tiêu chí `AC-*` trong `01-business-requirements/02..06` $\to$ 3. [`05.frontend-verification-and-qa-checklist.md`](06-frontend-architecture/05.frontend-verification-and-qa-checklist.md) (`FE-QA-01..11`) $\to$ 4. Trọn bộ [`07-operations-and-quality/`](07-operations-and-quality/01.testing-strategy.md) |
 
+> **Bổ sung Frontend implementation handoff:** Mobile developer và Codex phải đọc [docs/frontend/README.md](frontend/README.md), [FE-IMPLEMENTATION-PLAN.md](frontend/FE-IMPLEMENTATION-PLAN.md), đặc tả `FE-SCR-01..08` và các shared standards trong `docs/frontend/`. Đây là tài liệu triển khai chi tiết bổ sung; các yêu cầu/ID canonical vẫn truy về `docs/01-business-requirements/`, `docs/06-frontend-architecture/`, API/FSM và `docs/05-architecture-fsm/04.master-traceability-matrix.md`. Không tạo ID nghiệp vụ/API/FSM mới chỉ trong handoff này.
+
 ---
 
 ## 3. Bản Đồ Tọa Độ & Mục Lục Chi Tiết 7 Phân Hệ (`docs/`)
@@ -99,8 +101,7 @@ flowchart LR
 | [`05.success-metrics.md`](07-operations-and-quality/05.success-metrics.md) | `Metrics` | 8 chỉ số nghiệm thu sản phẩm (Accuracy, Latency p95, Correction Rate, Delivery Rate) & benchmark chi phí token. |
 
 ### Báo Cáo Review & Changelog Kiến Trúc (`reviews/`)
-- [`LOCKETPAY-DOCUMENTATION-REVIEW.md`](reviews/LOCKETPAY-DOCUMENTATION-REVIEW.md): Tổng hợp kết quả audit `LP-REV-001..017`, Open Decision Log & Accepted Risks.
-- [`LOCKETPAY-DOCUMENTATION-CHANGELOG.md`](reviews/LOCKETPAY-DOCUMENTATION-CHANGELOG.md): Nhật ký các file đã sửa và quyết định kiến trúc mới.
+- Hồ sơ review/changelog `LOCKETPAY-DOCUMENTATION-REVIEW.md` và `LOCKETPAY-DOCUMENTATION-CHANGELOG.md` được nhắc trong lịch sử nhưng không có trong repository hiện tại; không dùng chúng làm nguồn yêu cầu.
 
 ---
 

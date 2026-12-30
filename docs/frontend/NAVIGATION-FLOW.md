@@ -30,7 +30,9 @@ App launch
 
 FE-SCR-01 ── successful authentication ──> authenticated app entry
 FE-SCR-01 ── verify / forgot / reset ──> auth subflow (exact screens and return path: Figma decision)
-FE-SCR-02 ── accepted OCR submission ──> FE-SCR-03 (expenseId)
+FE-SCR-02 ── metadata gate passed, OCR text found, OCR request accepted ──> FE-SCR-03 (expenseId)
+FE-SCR-02 ── metadata gate passed, no OCR text, on-device image labeling confidence >=0.70 ──> FE-SCR-03 manual-entry path with category suggestion (per existing screen catalog)
+FE-SCR-02 ── missing/invalid/unsupported metadata ──> remain in intake with blocked-image feedback; no upload (metadata failure policy is provisional fail-closed pending leader confirmation)
 FE-SCR-03 ── manual create or OCR confirm ──> success destination (Figma decision)
 FE-SCR-04 ── group visibility action ──> remains in history or group context (Figma decision)
 FE-SCR-06 ── select group ──> FE-SCR-05 (groupId)

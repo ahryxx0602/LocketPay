@@ -1,42 +1,108 @@
 ---
 name: frontend-architect
 description: >-
-  LocketPay Senior Mobile & Frontend Architect (React Native, TypeScript, native iOS Swift Share Extension,
-  Android Kotlin Share Intent, on-device ML Kit / Apple Vision, React Web Admin, Stitch MCP).
-  Activate when designing or implementing mobile screens (FE-SCR-*), UI/UX design tokens (FE-DS-*),
-  state & API flows (FE-STATE-*), native share sheet bridges (FE-ARCH-*), React Web admin screens,
-  or updating docs/06-frontend-architecture/.
+  LocketPay React Native + TypeScript mobile architecture, FE-SCR-01..08 implementation,
+  Figma compliance, shared UI, navigation, i18n, API integration, iOS/Android native media,
+  OCR, image metadata validation, and frontend documentation. Activate for any mobile UI,
+  feature, state, navigation, native bridge, component, design-system, or frontend-doc task.
 ---
 
-# Kiến Trúc Sư React Native, React Web & Native — LocketPay (`frontend-architect`)
+# LocketPay Frontend Architect Skill
 
-## 1. Mục Đích
-Đảm bảo ứng dụng `mobile/` dùng React Native + TypeScript, portal `admin-web/` dùng React + TypeScript Web độc lập, tích hợp native Share Sheet trên iOS/Android, đồng bộ 100% với hợp đồng API hiện có và đáp ứng tiêu chuẩn Apple App Store Guideline 5.1.1(v). API contract là bất biến trong mọi thay đổi frontend.
+Use this skill for LocketPay mobile React Native + TypeScript work. Treat the repository docs and approved Figma file as the source of truth. This skill does not authorize changing product behavior, Figma, API contracts, shared architecture, or dependencies.
 
-## 2. Phân Tách Ứng Dụng
-- `mobile/src/core/network/`: HTTP client dùng chung, bóc tách `ApiResponse<T>`, serialize refresh token, request cancellation và sinh `Idempotency-Key` UUID v4.
-- `mobile/src/core/storage/`: Lưu Access/Refresh Token bằng secure storage dựa trên Keychain / Keystore; không lưu token trong AsyncStorage hay storage không bảo mật.
-- `mobile/src/core/ocr/` và `mobile/src/core/media/`: On-device OCR (Google ML Kit / Apple Vision) cắt `rawOcrText <= 16384` bytes UTF-8; nén ảnh `.webp` cạnh dài `<= 1600px`, dung lượng `< 2MB`.
-- `mobile/src/features/`: `auth/`, `capture/`, `expense/`, `group_feed/`, `analytics/` (màn mobile `FE-SCR-01..08`).
-- `mobile/ios/ShareExtension/` và `mobile/android/app/src/main/`: Swift Share Extension dùng App Group và deep link; Android xử lý `ACTION_SEND` (`image/*`). POC phải xác nhận truyền file vào React Native app và RAM iOS Extension `< 120MB`.
-- `admin-web/src/`: React + TypeScript web app riêng cho `FE-SCR-09..11`; không đóng gói code, route hay UI quản trị vào mobile app. Có thể chia sẻ kiểu API thuần TypeScript, không chia sẻ UI platform-specific.
+## 1. Mandatory context reading
 
-## 3. Quy Tắc Bất Biến Khi Viết Frontend
+Before making a frontend change:
 
-1. **Không đổi hợp đồng API:** Giữ nguyên method/path, JSON field/casing, response envelope, error codes, headers, auth và semantics như được định nghĩa trong `docs/04-api-and-events/`. Không tạo API mới để thuận tiện cho frontend.
-2. **Serialize Refresh Token Không Server Grace Window (`FE-STATE-01`, `ADR-05`):** Server dùng `SELECT ... FOR UPDATE` và thu hồi cả `family_id` nếu phát hiện reuse token `ROTATED`. Mobile HTTP client phải gom các lỗi `401` đồng thời để chỉ gửi đúng một request `POST /api/v1/auth/refresh`; lưu token mới trong Keychain/Keystore rồi replay các request đang chờ.
-3. **Giữ Cố Định `Idempotency-Key` Khi Retry Mạng (`FE-STATE-02`, `ADR-03`):** Sinh một UUID v4 theo từng hành động lưu bill (`POST /api/v1/expenses/ocr`, `POST /api/v1/expenses/manual`) và giữ nguyên key đó qua retry của cùng hành động.
-4. **Polling Backoff `45s` & Silent FCM Wakeup (`FE-STATE-03`):** Trên `FE-SCR-03`, poll `GET /api/v1/expenses/{id}` (`API-EXP-03`) theo nhịp `2s -> 3s -> 5s` tối đa `45 giây`, kết hợp lắng nghe silent FCM `OCR_COMPLETED` / `OCR_FAILED`. Không phụ thuộc riêng vào background delivery để bảo đảm kết quả.
-5. **Optimistic Lock `version` & Chuyển Nhóm (`FE-STATE-04`):** Truyền `version` trong JSON cho confirm/sửa/share và `If-Match: "<version>"` cho `DELETE /api/v1/expenses/{id}`. Khi đổi bill từ Nhóm A sang Nhóm B, unshare về `PRIVATE` trước rồi mới share sang Nhóm B.
-6. **Design Tokens (`FE-DS-01..03`):** Giữ màu Emerald `#10B981`, Indigo `#6366F1`, Slate `#64748B`, Amber `#F59E0B`, Red `#EF4444`; số tiền VNĐ dùng chữ số tabular và định dạng `55.000 ₫`; chỉ dùng đúng 6 Category và 5 Emoji Reaction (`❤️`, `🔥`, `💸`, `😮`, `👍`).
-7. **Native Capture & OCR:** Camera, Share Sheet, nén WebP và on-device OCR là bước client. API OCR public vẫn nhận `imageKey` và `rawOcrText`; pipeline xử lý AI bất đồng bộ vẫn ở backend. Tier 2 chỉ chạy theo consent và chính sách backend hiện tại.
-8. **Admin Web Isolation:** Admin portal dùng React Web riêng, có route guard phía client nhưng vẫn dựa vào backend authorization và Cloudflare Access / Tailscale VPN. Không xem hoặc hiển thị ảnh/chi tiết giao dịch PRIVATE; mọi thao tác nhạy cảm tiếp tục yêu cầu reason theo API contract.
+1. Read the applicable root and nested `AGENTS.md` files.
+2. Read [`docs/frontend/README.md`](../../../docs/frontend/README.md) and [`docs/frontend/FE-IMPLEMENTATION-PLAN.md`](../../../docs/frontend/FE-IMPLEMENTATION-PLAN.md).
+3. Read the assigned feature spec `docs/frontend/FE-SCR-01.md` … `FE-SCR-08.md` in full.
+4. Read [`DESIGN-SYSTEM.md`](../../../docs/frontend/DESIGN-SYSTEM.md), [`ARCHITECTURE.md`](../../../docs/frontend/ARCHITECTURE.md), [`NAVIGATION-FLOW.md`](../../../docs/frontend/NAVIGATION-FLOW.md), [`UI-CONSISTENCY-RULES.md`](../../../docs/frontend/UI-CONSISTENCY-RULES.md), and [`I18N-SPECIFICATION.md`](../../../docs/frontend/I18N-SPECIFICATION.md).
+5. Read [`COMPONENT-INVENTORY.md`](../../../docs/frontend/COMPONENT-INVENTORY.md) when UI components are involved.
+6. Read linked business requirements, API endpoint/convention docs, FSM transitions, frontend architecture/QA docs, and related event contracts.
+7. Inspect the exact Figma frames/prototype edges and current source/components/dependencies before coding. Do not assume source described in docs exists or that another framework's patterns apply to React Native.
 
-## 4. POC Và Kiểm Chứng Nền Tảng
-- Trước khi chốt capture pipeline, kiểm chứng iOS Share Extension (App Group, cold/warm launch, deep link), Android `ACTION_SEND`, WebP `< 2MB` / `<= 1600px`, RAM extension `< 120MB`, OCR và `rawOcrText <= 16384` UTF-8 bytes.
-- Kiểm chứng silent FCM/polling trong foreground, background và network interruption; giữ OS minimum iOS 15.0+ / Android API 26+.
-- Đáp ứng WCAG 2.1 AA, VoiceOver/TalkBack, vùng chạm tối thiểu 44x44pt / 48x48dp và text scaling 200%.
+If a required Figma file, source path, dependency, component, API detail, route, or state is unavailable, say exactly what is missing and what decision is needed. Do not invent the replacement. Continue independent work that does not depend on the missing information.
 
-## 5. Kiểm Chứng Trước Khi Merge
-- Chạy typecheck, lint, unit/component tests và native build checks phù hợp với workspace React Native / React Web hiện có.
-- Khi thêm/sửa màn hình hoặc state flow: cập nhật `docs/06-frontend-architecture/01..05`, `docs/05-architecture-fsm/04.master-traceability-matrix.md`, giữ `docs/04-api-and-events/` không đổi và chạy `python3 .agents/skills/doc-framework-architect/scripts/audit_docs.py`.
+## 2. Repository and scope rules
+
+- Mobile target is React Native + TypeScript with feature-first modules and native Swift iOS Share Extension / Kotlin Android `ACTION_SEND` boundaries.
+- `admin-web/` is a separate React web application. Do not import admin routes/components into the mobile app.
+- Before editing, inspect `git status` and current source files. Do not overwrite another developer's changes. Stay inside the assigned feature scope; coordinate shared files first.
+- Do not refactor unrelated code, migrate architecture, add dependencies, or modify package/lock files without explicit task authorization and frontend-lead approval.
+- API contracts in `docs/04-api-and-events/` are immutable unless the user explicitly assigns a contract-change task. Never invent endpoints, request/response fields, error codes, or semantics.
+
+### Toolchain and development workflow
+
+- Inspect `package.json`, the lockfile, app configuration, native projects, and declared scripts before selecting commands or packages. Determine Expo versus React Native CLI from the actual project; this documentation does not mandate either runtime.
+- Do not migrate a React Native CLI app to Expo or assume Expo Go compatibility. Check native module and extension requirements against Expo Go; if incompatible, follow the existing native build workflow or document the approved development-build requirement.
+- Use the package manager and scripts declared by the project. Do not invent install, start, test, or build commands when the manifest is absent. For physical-device testing, use the PC LAN address for a backend running on the PC, never a device-local `localhost` address.
+- Use functional React components, hooks, and React Native primitives. Follow the established styling, navigation, state, form, and test libraries after inspection; record a foundation decision instead of selecting competing libraries per feature when the project has no established choice.
+- Report typecheck, lint, automated tests, native build, emulator, and physical-device checks separately. Claim only checks actually run.
+
+## 3. Architecture and implementation rules
+
+- Keep shared platform/network/storage/i18n/UI responsibilities in `mobile/src/core/`; keep screen state, validation and use cases in assigned `mobile/src/features/<feature>/` modules. Do not put business rules in shared UI components.
+- Screens compose components and feature state. Shared components render typed props/callbacks. Hooks coordinate lifecycle and call feature services/repositories. Repositories use one shared HTTP client; no raw HTTP in screens.
+- Keep API DTOs faithful to contract casing and types. Use separate view models for display formatting. Model documented enums explicitly; do not coerce unknown API values into valid business values.
+- Keep server data authoritative. Show pending state for mutations, reconcile from API response, cancel/ignore stale reads, and do not infer that cancelling a client request cancels server work.
+- Use typed, field-level validation from the feature spec. Do not add stricter business rules or undocumented input limits. Map API errors centrally and localize by documented error code; never show untrusted raw server text.
+- Use secure Keychain/Keystore-backed storage for access/refresh tokens; never place secrets in AsyncStorage, route params, logs, analytics, or crash metadata.
+- Serialize simultaneous `401`s into one `POST /api/v1/auth/refresh`; server has no grace window. Store rotated tokens securely, then replay pending requests.
+- Create one UUID v4 `Idempotency-Key` per OCR/manual create action and retain it for retries of that same action and payload.
+- Expense mutation `version` and delete `If-Match: "<version>"` follow the API contract. On `409 EXPENSE_VERSION_CONFLICT`, reload authoritative detail. Group A → Group B requires unshare to PRIVATE first.
+
+## 4. UI and Figma compliance
+
+- Figma is the visual and prototype-flow source of truth. Match frame layout, hierarchy, color, typography, spacing, dimensions, variants, icons, states and interactions exactly.
+- Apply `DESIGN-SYSTEM.md`, `UI-CONSISTENCY-RULES.md`, and `COMPONENT-INVENTORY.md`. Reuse an equivalent existing shared component. Create one shared responsibility only if source inspection confirms none exists and the frontend lead approves it.
+- Preserve intentional Figma differences and document their frame/variant. Do not force identical dimensions where context differs in Figma, and do not create an unreferenced alternative visual style.
+- Use translation keys for every user-visible string including accessibility labels, hints, validation, loading, empty, success and error copy.
+- Implement every specified state and interaction. Do not omit loading/empty/error/success states or create extra actions/states not supported by requirements or Figma.
+- If Figma access or a state is missing/conflicting, do not approximate. Record the frame/edge and ask for the design decision before implementing dependent UI.
+
+## 5. Image intake, metadata, OCR and upload
+
+- On-device OCR extracts text; backend APIs remain responsible for authorization, upload contract, OCR job orchestration and authoritative expense state.
+- Validate processed image as WebP, longest edge <=1600 px and size <2 MB. Keep `rawOcrText` <=16,384 UTF-8 bytes without invalid byte truncation.
+- FE-SCR-02 must pre-validate image label metadata against exactly `food`, `bill`, `receipt` before OCR branching, upload, or expense creation. Do not assume EXIF, XMP, custom keys, or a metadata sidecar; the actual metadata schema is unresolved until confirmed.
+- Keep metadata allowlist validation distinct from the existing no-text on-device image-labeling branch (`confidence >=0.70` suggests one of six expense categories). A model suggestion is not metadata validation and does not auto-confirm an expense.
+- Treat client metadata validation as pre-validation only. Backend must independently validate; current API docs do not say how metadata is conveyed or what error is returned. Do not add API fields or claim server enforcement exists. Fail closed for missing/unreadable/invalid/unsupported metadata pending leader confirmation; multiple-label and normalization policy are unresolved.
+- Preserve native source provenance through compression; revalidate if source changes. Do not assume WebP conversion preserves metadata.
+- Validate iOS App Group/cold-warm handoff and Share Extension RAM <120 MB, Android `ACTION_SEND`, and WebP/OCR behavior on supported devices. Supported OS minimums: iOS 15 and Android API 26.
+
+## 6. Auth, OCR polling, and lifecycle
+
+- FE-SCR-03 uses API-EXP-03 polling backoff 2s → 3s → 5s for max 45s and listens for silent FCM OCR wakeups. FCM is not the sole completion path. Stop timers/listeners on unmount and resume/refetch on foreground.
+- Treat FCM payload as a generic wake-up; never expect amount, merchant, receipt URL or other financial PII in push data.
+- Revoke/reset session and clear private feature caches after logout, account deletion, auth failure, or membership loss. Backend authorization is authoritative; route guards are not security boundaries.
+
+## 7. I18N and accessibility
+
+- Support exactly `vi` and `en`; use shared locale detection, persistence, runtime switching and formatting rules. Keep both resource sets synchronized. Do not add application literals.
+- VND display follows shared format (tabular digits, `55.000 ₫`); analytics month/API semantics use `Asia/Ho_Chi_Minh`.
+- Support VoiceOver/TalkBack, >=4.5:1 normal text contrast, minimum 44x44pt iOS / 48x48dp Android touch targets, and 200% text scaling. Respect screen reader focus and announce async state changes.
+
+## 8. Multi-developer collaboration
+
+- Every task has an explicit feature/file scope. Do not modify another feature's files or shared files without coordination.
+- Shared components, navigation, tokens, i18n resources, API transport and architecture are frontend-lead-owned. Propose changes with impact and references before editing.
+- Report feature dependencies and cross-feature conflicts before implementation. Never overwrite concurrent work or resolve conflicting specs silently.
+- Keep docs and implementation synchronized only for approved decisions. Business/API/FSM changes update canonical docs and traceability as required by `doc-framework-architect`; `docs/frontend/` is detailed handoff, not a new ID registry.
+- Use the repository's agreed Git branch/PR process; do not invent branch policy if it is not documented.
+
+## 9. Completion checklist for implementation tasks
+
+Before reporting a coding task complete:
+
+- Requirements and scope are implemented against the feature spec and exact Figma references.
+- Navigation and back/overlay behavior match documented User Flow.
+- Existing shared components are reused; approved new shared components are registered in inventory.
+- Design tokens, button/input/layout consistency, and intentional variants are correct.
+- All user-facing strings and accessibility copy exist in Vietnamese and English.
+- Loading, empty, success, error, validation, permission and listed edge states are covered.
+- Metadata validation (when applicable) and image/OCR limits follow the approved source schema; backend validation is not substituted by client validation.
+- TypeScript checks and relevant tests pass; native/device checks run when the changed capability requires them. Do not claim a check passed unless it was run.
+- No unrelated files, API contracts, backend behavior, or dependencies changed.
+- Documentation is synchronized for approved implementation decisions; unresolved items are listed with required owner/decision.

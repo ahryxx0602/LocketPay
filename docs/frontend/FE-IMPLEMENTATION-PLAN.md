@@ -28,7 +28,7 @@
 | Feature | Contract groups | Main dependencies |
 |---|---|---|
 | FE-SCR-01 | API-IAM-01..04, 10..13; API-IAM-07 for consent | Secure session/client, Google SDK, email verification/reset flows |
-| FE-SCR-02 | API-OCR-01..02 | FE-SCR-01 session; native camera, image picker, share extension/intent, media and OCR adapters |
+| FE-SCR-02 | API-OCR-01..02; API-EXP-01 for no-text manual image branch | FE-SCR-01 session; native camera, image picker, share extension/intent, metadata validator, media/OCR and on-device image-labeling adapters |
 | FE-SCR-03 | API-OCR-03..04; API-EXP-01,03,04 | FE-SCR-02; session; polling/FCM; expense form validation |
 | FE-SCR-04 | API-EXP-02,05..07 | Confirmed expense and group membership for visibility actions; shared expense model |
 | FE-SCR-05 | API-FEED-01..03 | FE-SCR-06 membership and FE-SCR-04 shared confirmed expense; FCM refresh |
@@ -54,8 +54,9 @@ Parallel work: native POCs can run alongside session work; FE-SCR-06 UI can proc
 1. **Figma unavailable**: connect the Figma integration and inspect all pages, component variants, frames, annotations, prototype links, and responsive/accessibility states. Populate each feature's Figma references and confirm exact screen inventory. This is the main blocker to preserving the completed design and flow.
 2. **No source code**: repository has no app project/manifests, so dependencies, existing component reuse, navigation/state/data libraries, build configuration, and native bridge compatibility cannot be assessed.
 3. **Native POC gates**: iOS Share Extension App Group/file handoff/cold-warm launch and <120 MB RAM; Android `ACTION_SEND`; WebP output `<2 MB`, max edge 1600 px; supported formats and OCR output <=16,384 UTF-8 bytes; FCM silent delivery across lifecycle/network interruptions. Validate against documented acceptance criteria before committing architecture.
-4. **API detail verification**: endpoint contracts exist in docs, but implementation must verify each required request/response/error case against the endpoint document and Postman collection. No endpoint or response field is added here. Confirm any missing user-visible copy or UI behavior with product/design rather than inferring.
-5. **Potentially platform-sensitive requirements**: Google Sign-In, native share extensions/intents, secure storage, push notifications, image compression/OCR require native configuration and device validation. The repo has no source to establish compatibility today.
+4. **Image metadata validation contract**: latest leader task requires allow labels `food`, `bill`, `receipt`; metadata carrier/schema, normalization, multiple-label rule, compression provenance, server transport/validation and error mapping are absent from repository/API docs. FE-SCR-02 records a provisional client fail-closed gate. Backend independently validating this gate cannot be implemented safely without an approved existing-contract mapping or an approved API contract change; neither is made here.
+5. **API detail verification**: endpoint contracts exist in docs, but implementation must verify each required request/response/error case against endpoint docs and Postman collection. No endpoint or response field is added here. Confirm missing user-visible copy or UI behavior with product/design rather than inferring.
+6. **Potentially platform-sensitive requirements**: Google Sign-In, native share extensions/intents, secure storage, push notifications, image compression/OCR require native configuration and device validation. The repo has no source to establish compatibility today.
 
 ## Feature summary
 

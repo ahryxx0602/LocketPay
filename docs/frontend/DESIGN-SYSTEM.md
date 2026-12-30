@@ -29,12 +29,35 @@ Neutral text, divider, disabled, overlay, focus, success, chart palette, semanti
 - Category labels must map the fixed values `FOOD`, `GROCERY`, `BILLS`, `TRANSPORT`, `SHOPPING`, `OTHER` to translations; do not add categories.
 - Respect Dynamic Type/font scaling and the documented 200% text scaling requirement. Text must wrap or reflow without clipping controls.
 
+### Text hierarchy and unresolved token values
+
+Use the exact Figma text styles (style name, font family, size, weight, line height, letter spacing) for display/title/section/body/label/caption/button/value/error. Existing project docs name Inter / SF Pro and tabular VND only; they do not supply numeric type scale or style mapping. Do not choose a numeric scale until it is extracted from the connected Figma library.
+
 ## Spacing, shape, elevation, and responsive rules
 
 - Spacing scale, border radii, border widths, control heights, shadows/elevation, and breakpoints are **not specified in the accessible project documents**. Obtain them from Figma; do not invent numeric values or use a platform-default style that visibly changes the design.
 - Preserve Figma layout hierarchy and whitespace. Use native safe-area insets and keyboard avoidance without changing the intended composition.
 - Mobile layouts must adapt to supported iPhone/Android viewport sizes and 200% text scale. Reflow or scroll content when needed; do not hide required actions or truncate meaningful data.
 - Use platform-specific accessibility behavior and native affordances only where they preserve the Figma design and documented flow.
+
+## Component appearance coverage
+
+| Element | Confirmed rule | Figma values/variants still required |
+|---|---|---|
+| Screen background/text/icons | Minimalist, white/neutral surfaces, black/dark foreground, restrained accents | Exact semantic neutral values, dark mode mapping and role mapping |
+| Screen margins/spacing | Preserve Figma whitespace and hierarchy | Insets, spacing scale, section gaps, safe-area relationship |
+| Borders/dividers | Use only where shown; gray/divider token not currently specified in FE-DS source | Color, width, style, inset |
+| Radius/shadow/elevation | Soft consistent rounding; avoid unnecessary decoration | Radius tokens by component, shadow/elevation values and when used |
+| Buttons | Shared semantic roles and Figma variants; see UI-CONSISTENCY-RULES | Heights, widths, padding, typography, radius, icon dimensions/gap and each state |
+| Inputs | Shared label/value/hint/error/focus/disabled behavior | Height, border/fill, radius, text styles, focus/error/read-only visual tokens |
+| Cards/lists | Reuse shared card/list responsibilities; avoid unnecessary nested cards | Padding, row height, divider, image ratio, selected/pressed states |
+| Dialogs/sheets | Shared accessibility/focus/dismissal behavior | Width, radius, scrim, handle, action arrangement and motion |
+| Navigation/header/tab bar | One shared pattern; app-level hierarchy is unverified | Placement, icons, label visibility, selected state, safe-area geometry |
+| Icons | One approved family, consistent weight, dark/neutral foreground | Library, exact icon names, size/stroke/fill and interaction states |
+| Charts | Additional colors allowed only as needed and harmonious | Chart type, palette/order, grid/labels/legend/empty layout |
+| Loading/empty/error/success | All states supported, translated, accessible | Exact illustrations, copy, motion and placement |
+
+This table is a completeness checklist, not a token proposal. Unspecified cells remain blocked on Figma or explicit design approval.
 
 ## Component behavior rules
 

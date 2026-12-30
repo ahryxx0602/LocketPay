@@ -2,6 +2,46 @@
 
 This directory is the implementation handoff and shared frontend standard for LocketPay mobile (React Native + TypeScript). Backend/API contracts remain authoritative in `docs/04-api-and-events/`. Existing product rules and frontend architecture in `docs/` remain authoritative where this directory links them.
 
+## Project overview
+
+Mobile stack: React Native + TypeScript, feature-first `mobile/src/core/` and `mobile/src/features/`, native Swift iOS Share Extension, Kotlin Android `ACTION_SEND`, on-device OCR/image labeling, WebP processing, and the fixed backend API. Expo versus React Native CLI is not established; inspect the real app manifest, native requirements, and scripts before selecting a workflow. `admin-web/` is a separate React/TypeScript app and is outside FE-SCR-01..08. In the repository snapshot reviewed, frontend source/manifests are absent; this directory does not assert which implementation libraries/components are already installed.
+
+## Documentation structure
+
+| Document | Purpose |
+|---|---|
+| `FE-IMPLEMENTATION-PLAN.md` | Feature dependencies and implementation order |
+| `FE-SCR-01.md` … `FE-SCR-08.md` | Feature contract and acceptance specification |
+| `DESIGN-SYSTEM.md` | Tokens, typography, component appearance and unresolved Figma values |
+| `ARCHITECTURE.md` | Module responsibilities and API/state/native boundaries |
+| `NAVIGATION-FLOW.md` | Route IDs, parameters, documented flows and pending Figma edges |
+| `COMPONENT-INVENTORY.md` | One reusable component responsibility registry |
+| `I18N-SPECIFICATION.md` | Vietnamese/English resource and formatting rules |
+| `UI-CONSISTENCY-RULES.md` | Cross-feature button/input/layout/state consistency |
+
+## Feature specification index
+
+| ID | Feature |
+|---|---|
+| [FE-SCR-01](FE-SCR-01.md) | Authentication and Tier 2 consent |
+| [FE-SCR-02](FE-SCR-02.md) | Receipt/food image capture, Share Sheet and metadata gate |
+| [FE-SCR-03](FE-SCR-03.md) | OCR review, retry and manual expense |
+| [FE-SCR-04](FE-SCR-04.md) | Personal expense history |
+| [FE-SCR-05](FE-SCR-05.md) | Group feed and reactions |
+| [FE-SCR-06](FE-SCR-06.md) | Group management and invite code |
+| [FE-SCR-07](FE-SCR-07.md) | Personal/group analytics |
+| [FE-SCR-08](FE-SCR-08.md) | Profile, device, consent, logout and deletion |
+
+## Development workflow
+
+1. Read the required docs and inspect the assigned feature's linked business/API/FSM requirements.
+2. Check the actual source tree and relevant existing components before proposing implementation; no component/dependency is assumed from docs alone.
+3. Inspect the exact Figma frame and User Flow. If access or a frame/state is missing, pause that decision and request clarification.
+4. Work only within assigned feature files. Coordinate shared components, architecture, tokens, navigation and translation resources with the frontend lead.
+5. Implement the complete documented state/validation/permission/accessibility behavior without changing backend contracts or unrelated code.
+6. Run applicable typecheck/lint/tests and platform checks for the implementation task; update docs only when an approved decision changes.
+7. In PR, list spec/Figma references, tests run, shared files changed, and any unresolved items. Use the team's agreed branch/PR process; branch naming and review automation are not defined in this repository documentation.
+
 ## Read before coding
 
 Every developer or Codex agent must read these documents in order before changing frontend code:
@@ -24,13 +64,14 @@ If two sources at the same level conflict, stop the affected implementation and 
 
 ## Current Figma verification status
 
-The linked Figma file has not been inspected in this workspace because the Figma connector is not connected. No frame names, node IDs, component variants, layouts, or prototype transitions in the feature specs are verified Figma facts. Use the supplied design as the visual and flow source of truth once access is available; reconcile these standards with actual tokens and flow before treating this handoff as design-approved.
+The linked Figma file has not been inspected in this workspace because the Figma connector is not connected. No frame names, node IDs, component variants, layouts, or prototype transitions in the feature specs are verified Figma facts. The repository has `docs/design/FIGMA_AI_PROMPT.md`, which is a prompt document, not an exported Figma design or a substitute for the linked Figma source. Use the supplied design as the visual and flow source of truth once access is available; reconcile these standards with actual tokens and flow before treating this handoff as design-approved.
 
 ## Multi-developer rules
 
 - Work only in the assigned feature scope. Coordinate cross-feature changes before editing shared files.
 - Reuse the shared components and tokens in [component inventory](COMPONENT-INVENTORY.md) and [design system](DESIGN-SYSTEM.md). Do not create a parallel button, input, modal, navigation shell, API client, or token set.
 - Follow [UI consistency rules](UI-CONSISTENCY-RULES.md) for button roles, cross-screen consistency, and review.
+- Receipt intake must apply the FE-SCR-02 image metadata allowlist gate before upload, while preserving the separate documented on-device image-labeling/category suggestion flow. Backend validation remains independently required; do not change API contracts to convey metadata without an approved contract update.
 - Do not independently modify shared architecture, route contracts, design tokens, translations, or shared components. Propose the change and get frontend lead approval first.
 - Do not change Figma layouts, component variants, or User Flows without design/product approval.
 - Do not invent missing UI requirements, route transitions, API fields, business rules, or response shapes. Report the gap and wait for a decision where it affects behavior.

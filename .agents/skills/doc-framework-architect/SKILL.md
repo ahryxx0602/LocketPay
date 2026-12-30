@@ -32,6 +32,7 @@ Tuyệt đối không tạo file Markdown rời rạc ngoài bảng định tuy�
 | Đặc tả REST & Internal API | `API-*-xx` | `docs/04-api-and-events/02.endpoints-specification.md` | Bảng tổng hợp `## 1` + `#### \`API-*-xx\`` | `01.api-conventions-and-errors.md`, `docs/locketpay-postman-collection.json`, `04.master-traceability-matrix.md` |
 | Bước chuyển Máy trạng thái | `TRN-xx` | `docs/05-architecture-fsm/02.expense-and-group-state-machine.md` | `stateDiagram-v2` + `### \`TRN-xx\`` | `04.master-traceability-matrix.md` |
 | Kiến trúc, Design, Screen, State & QA Mobile | `FE-ARCH-xx`, `FE-DS-xx`, `FE-SCR-xx`, `FE-STATE-xx`, `FE-QA-xx` | `docs/06-frontend-architecture/01..05.md` | `### \`FE-*-xx\`` | `04.master-traceability-matrix.md` |
+| Frontend implementation handoff / team standards | Existing `FE-SCR-01..08` references only; **no new traceability IDs** | `docs/frontend/README.md`, `FE-IMPLEMENTATION-PLAN.md`, `FE-SCR-01..08.md`, `DESIGN-SYSTEM.md`, `ARCHITECTURE.md`, `NAVIGATION-FLOW.md`, `COMPONENT-INVENTORY.md`, `I18N-SPECIFICATION.md`, `UI-CONSISTENCY-RULES.md` | Ordinary descriptive headings; each feature links to canonical business/API/FSM and `docs/06-frontend-architecture/` anchors | Keep canonical requirements in `docs/01-business-requirements/`, `docs/04-api-and-events/`, `docs/06-frontend-architecture/`, and `04.master-traceability-matrix.md` synchronized when behavior/IDs change |
 
 ## 3. Quy Trình Thực Thi Bắt Buộc
 
@@ -43,6 +44,7 @@ Tuyệt đối không tạo file Markdown rời rạc ngoài bảng định tuy�
 3. **Đồng Bộ Ngay Trong Cùng Một Lượt:**
    - Cập nhật `docs/05-architecture-fsm/04.master-traceability-matrix.md`.
    - Nếu thêm/sửa REST API public: cập nhật `docs/locketpay-postman-collection.json` (chỉ dùng mật khẩu mẫu `sample_dev_password`, cấm `Word@123`).
+   - `docs/frontend/` là tài liệu implementation/detail handoff cho các feature `FE-SCR-01..08`, không phải nơi tạo ID nghiệp vụ/API/FSM hoặc thay thế các anchor canonical. Nếu phát hiện hoặc duyệt thay đổi business/UI/API/FSM, cập nhật tài liệu tọa độ canonical và traceability matrix ngay; chỉ sửa handoff để phản chiếu quyết định đã được duyệt.
 4. **Chạy Script Kiểm Chứng Tự Động (Bắt Buộc Exit Code `0`):**
    ```bash
    python3 .agents/skills/doc-framework-architect/scripts/audit_docs.py
