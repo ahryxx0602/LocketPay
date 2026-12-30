@@ -96,3 +96,6 @@ Use a repository/datasource over shared HTTP client; keep token serialization ce
 ## 29. Unresolved questions
 Figma frames/route edges, consent modal repeat timing and dismissal behavior, auth deep-link scheme/provider configuration, exact password field UX, and exact Figma styles remain unverified. Repository has no mobile source/package manifest to identify current libraries.
 
+## Liên kết tài chính cá nhân
+
+Xóa cache tài chính khi phiên kết thúc.

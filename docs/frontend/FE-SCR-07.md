@@ -93,3 +93,6 @@ Separate chart rendering from data loading and formatting. Do not select/install
 ## 29. Unresolved questions
 Default month; chart type/palette/legend and responsive layout; group selector behavior; tap/drill-down; API semantics for empty/omitted categories; Figma frames/components unavailable.
 
+## Liên kết tài chính cá nhân
+
+Từ thống kê cá nhân mở [Mục tiêu](FE-SCR-13.md). Không đặt điều hướng này trong thống kê nhóm.

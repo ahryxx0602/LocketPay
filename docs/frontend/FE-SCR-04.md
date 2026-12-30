@@ -93,3 +93,6 @@ Use feature repository + shared client; map DTO to view model without mutating s
 ## 29. Unresolved questions
 Exact list/detail/edit frames, filter/search if any, row tap destination, mutation confirmation and success placement, Figma states, exact API field length constraints if absent from endpoint sections, and sharing group selection presentation.
 
+## Liên kết tài chính cá nhân
+
+Sau sửa hoặc xóa, làm mới tổng của các tháng bị ảnh hưởng.

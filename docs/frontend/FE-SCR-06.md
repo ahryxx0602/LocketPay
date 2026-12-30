@@ -81,15 +81,6 @@ Announce group/member counts and role; copy-code button has explicit label/resul
 ## 25. Edge cases
 Expired invite, invalid code, full group/user cap, already member, rotated code while details open, concurrent join/leave/kick, admin leaves and role transfer, group soft-deleted at <=1, self-kick, network lost after mutation, membership removed while feed/analytics route is active.
 
-## 26. Acceptance criteria
-UI role state derives from API; each endpoint matches contract; caps/expiry/server errors are surfaced; invite copy returns exact code; admin-only actions guarded client and server; leave/kick invalidates access and dependent cache; no stale private/group content remains.
-
-## 27. Dependencies on other features
-FE-SCR-01 auth; FE-SCR-04 group sharing choices; FE-SCR-05 feed; FE-SCR-07 group analytics. Recommended order 2 after session foundation.
-
-## 28. Implementation notes
-Use shared API client and group repository; do not replicate role rules only in UI. Clipboard/share integrations are platform adapters only if approved. Treat group closed/deleted response as authoritative.
-
-## 29. Unresolved questions
-Figma route hierarchy/empty states/action sheets/confirmation behavior; group name validation if endpoint docs lack it; whether invite is copy-only or OS-share; exact role/expiry visual treatment and success destinations.
-
+- Figma frame names, exact screen count, visual variants, component names, and prototype edge cases require connected-file inspection.
+- Source code, dependency versions, existing navigation/state/network/components, and native project configuration are absent from this repository snapshot; implementation-level reuse and compatibility remain unknown.
+- Resolve only against existing project/API docs or product/design confirmation. Do not fill gaps with new API fields, business rules, or invented UI states.

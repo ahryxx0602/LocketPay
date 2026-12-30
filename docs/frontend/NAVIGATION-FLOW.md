@@ -66,3 +66,20 @@ Arrows explicitly marked as decisions are not implementation requirements until 
 3. Confirm whether authentication recovery and email verification are separate frames or in-screen states.
 4. Confirm signed-out native share behavior and queued file handoff policy.
 
+## Luồng tài chính cá nhân trên Mobile
+
+Giữ nguyên các mã 09–11 cho Admin Web. Thực hiện hồ sơ và sổ trước, sau đó nối ngân sách, báo cáo và cảnh báo. Mọi màn hình yêu cầu phiên chủ sở hữu.
+
+| Màn hình | Phạm vi | Điều hướng |
+|---|---|---|
+| [FE-SCR-12](FE-SCR-12.md) | Hồ sơ tài chính và dòng thu | Từ hồ sơ hoặc bước thiết lập, quay lại mục tiêu. |
+| [FE-SCR-13](FE-SCR-13.md) | Danh sách mục tiêu | Từ thống kê cá nhân, mở tạo mới hoặc chi tiết. |
+| [FE-SCR-14](FE-SCR-14.md) | Tạo mục tiêu | Từ danh sách, mở chi tiết sau 201. |
+| [FE-SCR-15](FE-SCR-15.md) | Chi tiết và tiến độ | Từ danh sách bằng goalId, mở sổ, báo cáo hoặc ngân sách. |
+| [FE-SCR-16](FE-SCR-16.md) | Phân tích chi tiêu | Từ chi tiết bằng goalId hoặc analysisId, mở ngân sách nháp. |
+| [FE-SCR-17](FE-SCR-17.md) | Ngân sách tháng | Từ báo cáo hoặc chi tiết bằng budgetId, trở về chi tiết sau duyệt. |
+| [FE-SCR-18](FE-SCR-18.md) | Sổ tích lũy | Từ chi tiết bằng goalId, làm mới tiến độ khi trở lại. |
+
+## Ngân sách và báo cáo theo tháng
+
+Từ chi tiết mở báo cáo bằng analysisId, mở nháp bằng budgetId. Báo cáo hết hạn không tự gửi lệnh tạo. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).

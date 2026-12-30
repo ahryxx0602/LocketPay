@@ -93,3 +93,12 @@ Keep polling as a lifecycle-aware hook/service, not a screen interval without cl
 ## 29. Unresolved questions
 Exact screen/frame/field structure; manual form required/optional merchant/note semantics and max lengths; low-confidence category fallback; success/back navigation; exact FCM event payload/foreground behavior; Figma missing states. Confirm schema details in the API document before UI implementation.
 
+## Liên kết tài chính cá nhân
+
+Chỉ hóa đơn đã xác nhận mới được tính vào ngân sách.
+
+## Xử lý khi gián đoạn
+
+Sau 45 giây chỉ ngừng polling, vẫn hiển thị “Đang xử lý”, cho rời màn hình. Khi quay lại hoặc nhận push, tải lại API-EXP-03. Chỉ cho retry khi backend trả OCR_FAILED và còn lượt. Không tự chuyển trạng thái hoặc tạo lại hóa đơn.
+
+OCR và nhập tay có khóa tạo khác nhau. Khi OCR cần ảnh, backend xác minh quyền lại sau lượt văn bản, ứng dụng tiếp tục theo dõi cùng expenseId, không gửi thêm lệnh tạo.

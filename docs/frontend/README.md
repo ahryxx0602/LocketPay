@@ -88,3 +88,24 @@ The feature-to-feature implementation sequence is in [FE-IMPLEMENTATION-PLAN.md]
 
 See the decision register in [navigation flow](NAVIGATION-FLOW.md), [component inventory](COMPONENT-INVENTORY.md), and [UI consistency rules](UI-CONSISTENCY-RULES.md), and the cross-feature review in [architecture](ARCHITECTURE.md). Current high-impact items include Figma access, exact navigation edges, visual tokens not listed in project docs, app-wide language-setting placement, and implementing the FE-SCR-01 consent modal and FE-SCR-08 persistent setting as one API-backed consent state.
 
+## Luồng tài chính cá nhân trên Mobile
+
+Giữ nguyên các mã 09–11 cho Admin Web. Thực hiện hồ sơ và sổ trước, sau đó nối ngân sách, báo cáo và cảnh báo. Mọi màn hình yêu cầu phiên chủ sở hữu.
+
+| Màn hình | Phạm vi | Điều hướng |
+|---|---|---|
+| [FE-SCR-12](FE-SCR-12.md) | Hồ sơ tài chính và dòng thu | Từ hồ sơ hoặc bước thiết lập, quay lại mục tiêu. |
+| [FE-SCR-13](FE-SCR-13.md) | Danh sách mục tiêu | Từ thống kê cá nhân, mở tạo mới hoặc chi tiết. |
+| [FE-SCR-14](FE-SCR-14.md) | Tạo mục tiêu | Từ danh sách, mở chi tiết sau 201. |
+| [FE-SCR-15](FE-SCR-15.md) | Chi tiết và tiến độ | Từ danh sách bằng goalId, mở sổ, báo cáo hoặc ngân sách. |
+| [FE-SCR-16](FE-SCR-16.md) | Phân tích chi tiêu | Từ chi tiết bằng goalId hoặc analysisId, mở ngân sách nháp. |
+| [FE-SCR-17](FE-SCR-17.md) | Ngân sách tháng | Từ báo cáo hoặc chi tiết bằng budgetId, trở về chi tiết sau duyệt. |
+| [FE-SCR-18](FE-SCR-18.md) | Sổ tích lũy | Từ chi tiết bằng goalId, làm mới tiến độ khi trở lại. |
+
+## Phạm vi Admin Web
+
+Giữ FE-SCR-09..11 trong admin-web. Bổ sung chỉ số tháng, cấu hình và reset quota AI tài chính theo [màn hình quản trị](../06-frontend-architecture/03.portals-and-screen-specifications.md#fe-scr-09). Không chia sẻ cache phiên hoặc dữ liệu cá nhân với mobile.
+
+## Ngân sách và báo cáo theo tháng
+
+Chỉ API-EXP-08 cung cấp thực chi theo danh mục cho màn hình ngân sách. Dùng API-FIN-25 cho trần tháng. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).

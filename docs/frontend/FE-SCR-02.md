@@ -173,3 +173,9 @@ Keep native file handling, metadata adapter, WebP processor, on-device OCR, imag
 6. What Figma frames, visual states, and exact transitions apply? Connector is not connected.
 7. Does no-text low-confidence image labeling allow manual entry without a suggested category? Existing docs do not specify fallback presentation.
 
+
+## Xử lý khi gián đoạn
+
+Gửi nguyên form ký và file WebP. Khi rớt mạng sau bước tạo, dùng lại khóa và nội dung, không tự upload lại hoặc đổi key. Backend chốt phiên bản độc lập.
+
+OCR và nhập tay có khóa tạo khác nhau. Khi OCR cần ảnh, backend xác minh quyền lại sau lượt văn bản, ứng dụng tiếp tục theo dõi cùng expenseId, không gửi thêm lệnh tạo.

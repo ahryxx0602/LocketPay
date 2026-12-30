@@ -30,7 +30,7 @@ Standard height, min/max width, horizontal/vertical padding, radius, icon size, 
 ## Cross-feature rules
 
 1. Use the design tokens and shared components in this directory. Feature styles may arrange shared components but must not redefine their visual contract.
-2. Same semantic action, input, status, card, dialog, loading, empty, and error pattern must look and behave consistently across FE-SCR-01..08.
+2. Same semantic action, input, status, card, dialog, loading, empty, and error pattern must look and behave consistently across FE-SCR-01..08, FE-SCR-12..18.
 3. All user-facing labels, helper/error text, accessibility copy, and state messages use i18n keys from `I18N-SPECIFICATION.md`.
 4. Icon provider and icon-to-action map must be approved after Figma/package inspection. Do not mix icon families or substitute emoji for icons; the five documented feed reactions are the exception.
 5. Preserve Figma's hierarchy and flow. Do not add cards, actions, navigation, colors, or states that are not required by Figma or the documented business/API behavior.
@@ -58,3 +58,10 @@ Standard height, min/max width, horizontal/vertical padding, radius, icon size, 
 
 The Figma file is not connected in this workspace, so exact button dimensions/variants, spacing, radius, component names, and intentional visual exceptions remain unverified. The source snapshot also has no application components to inspect. These values must be reviewed and recorded before developers claim pixel-level consistency.
 
+## Tài chính cá nhân
+
+Không hiển thị báo cáo của người khác, số tiền trong push hoặc biến nháp thành kế hoạch đã duyệt. Dùng thông báo rõ ràng khi dự báo thiếu dữ liệu. Xem [đặc tả Mobile](../06-frontend-architecture/03.portals-and-screen-specifications.md#fe-scr-12).
+
+## Ngân sách và báo cáo theo tháng
+
+Không tự thay null bằng 0. Cảnh báo và tổng còn dùng đều lấy cùng trần hiệu lực. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).

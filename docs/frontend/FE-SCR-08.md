@@ -93,3 +93,6 @@ Use secure storage for tokens and local preference storage for locale. Clear app
 ## 29. Unresolved questions
 Figma frame names, exact two-step delete copy/actions, permission request timing, language-setting route owner, consent modal repeat timing, profile avatar editing availability, and current FCM SDK configuration. No mobile source/package manifest exists for dependency review.
 
+## Liên kết tài chính cá nhân
+
+Mở [Hồ sơ tài chính](FE-SCR-12.md). Consent tài chính độc lập OCR.

@@ -93,3 +93,7 @@ Treat FCM as a wake-up signal. Keep cursor and page cache feature-owned. Avoid r
 ## 29. Unresolved questions
 Figma swipe/scroll model, card/empty/error variants, feed item tap behavior, exact FCM event name/data and refresh timing, and pagination UI. No code source exists to inspect current list/reaction component.
 
+
+## Xử lý khi gián đoạn
+
+Khi URL hết hạn hoặc tải ảnh trả 403, tải lại đúng trang API-FEED-01 bằng cursor đầu trang đã lưu (trang đầu bỏ cursor), kiểm tra membership lại, ghép theo ID và thử ảnh mới tối đa một lần. Cursor không còn dùng được thì tải lại trang đầu. Nếu mất quyền, xóa cache nhóm. Nếu item đã biến mất, bỏ ảnh. Không gọi API-EXP-04 thay cho thành viên.

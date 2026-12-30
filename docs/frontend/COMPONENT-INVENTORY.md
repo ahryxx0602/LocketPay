@@ -2,7 +2,7 @@
 
 ## Purpose and ownership
 
-This registry prevents duplicate UI implementations across FE-SCR-01..08. Reuse an existing approved component. Add or change a shared component only through frontend lead review; update this inventory and map the component to verified Figma components before adoption.
+This registry prevents duplicate UI implementations across FE-SCR-01..08, FE-SCR-12..18. Reuse an existing approved component. Add or change a shared component only through frontend lead review; update this inventory and map the component to verified Figma components before adoption.
 
 No source component library or dependency manifest exists in the reviewed repository snapshot. The entries below are canonical responsibilities, not claims that an implementation already exists. Exact Figma component names, variants and visual values remain unverified until connector access.
 
@@ -58,3 +58,10 @@ Promote a feature component to shared only after a second concrete use exists an
 - FE-SCR-05 uses `receiptImageUrl` returned by API-FEED-01 for feed cards. Do not call API-EXP-04 for each feed item; that endpoint serves the owner's expense image flow. Handle the feed URL's documented short lifetime as feed item image state.
 - Figma exact component names, variants, dimensions, and responsive behavior require connection and inspection.
 
+## Tài chính cá nhân
+
+Tái sử dụng trường nhập tiền, chọn ngày, thanh tiến độ, danh sách danh mục và trạng thái tải trước khi tạo component mới. Chia sẻ GoalProgress và BudgetBreakdown giữa chi tiết và tổng quan. Xem [đặc tả Mobile](../06-frontend-architecture/03.portals-and-screen-specifications.md#fe-scr-12).
+
+## Ngân sách và báo cáo theo tháng
+
+Dùng chung khối ba trần, bảng sáu danh mục, bảng so sánh ba tháng và trạng thái hết hạn. Xem [báo cáo](FE-SCR-16.md) và [ngân sách](FE-SCR-17.md).
