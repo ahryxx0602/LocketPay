@@ -10,7 +10,18 @@ This plan is a dependency and delivery guide. It does not authorize changes to b
 
 Baseline is based on the repository snapshot inspected for this plan. “Not present” means no source/configuration was found in this checkout; it is not a claim about work outside this repository.
 
-| Area | Observed status | Evidence / implementation consequence |
+## Shared architecture and UI rules
+
+- Feature-first React Native TypeScript; shared HTTP client with `ApiResponse<T>` handling, cancellation, UUID v4 idempotency keys, and single-flight refresh. Persist access/refresh tokens only in Keychain/Keystore-backed secure storage.
+- Keep platform capture/OCR/media adapters behind core interfaces. Camera/library/share intake is mobile-side; on-device OCR extracts text; server APIs still own upload authorization, OCR job orchestration, persistence, and confirmation. Keep Swift Share Extension and Kotlin share intent native where required.
+- Follow `FE-DS-01..03`: Emerald `#10B981`, Indigo `#6366F1`, Slate `#64748B`, white/light and dark surfaces as documented, Red `#EF4444`, Amber `#F59E0B`; Inter/SF Pro; tabular VND (`55.000 ₫`); six categories `FOOD`, `GROCERY`, `BILLS`, `TRANSPORT`, `SHOPPING`, `OTHER`; five documented reactions. Exact Figma token values and mappings remain pending.
+- Responsive/accessibility validation: use the logical-window classes and device matrix in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), plus VoiceOver/TalkBack, contrast >= 4.5:1, targets >=44x44pt / 48x48dp, and 200% text scaling; support iOS 15+ and Android API 26+.
+- Standard request UI states: initial loading, refresh/loading, empty, recoverable network/server error with retry, success/updated, and permission-denied where applicable. Keep copy and layout aligned to Figma after connector access.
+
+## API and cross-feature dependencies
+
+| Feature | Contract groups | Main dependencies |
+>>>>>>> origin/main
 |---|---|---|
 | React Native mobile source | Not present in snapshot | No `mobile/` directory or app source to inspect; implementation has not been verified |
 | Admin Web source | Not present in snapshot | No `admin-web/` project to inspect; FE-SCR-09..11 implementation is unverified |

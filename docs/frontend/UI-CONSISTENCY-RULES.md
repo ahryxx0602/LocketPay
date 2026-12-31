@@ -42,6 +42,7 @@ Standard height, min/max width, horizontal/vertical padding, radius, icon size, 
 - Text inputs with the same semantic role use one shared `TextField` contract. Keep height, horizontal/vertical padding, border/fill, corner radius, font style, label/placeholder treatment, and error spacing aligned with the corresponding Figma variant. Focused, error, disabled, and read-only states must be implemented consistently. Values are not assigned until Figma is accessible.
 - Search inputs are not currently required by the documented API/feature set. Do not add a search field or invent search behavior merely because the inventory lists it as a possible pattern.
 - Screen margins, section spacing, header structure, card padding, list row alignment, modal action order, and navigation safe-area placement must match Figma. Shared layout contexts use the same tokens; intentional Figma variants remain documented.
+- Apply the logical-window classes and screen-specific responsive behavior in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) consistently across features. Do not branch on device model or add tablet-only navigation/layout without approved design.
 - Cards, dialogs, bottom sheets, tabs, status badges, loading, empty, error, and success states use the shared contracts. Do not add feature-local colors, radii, shadows, or bespoke loading/error treatments for the same role.
 - A component can vary in dimensions when its context differs in Figma; same role in the same context must remain consistent. Record the Figma reference for every intentional contextual difference.
 
@@ -51,6 +52,7 @@ Standard height, min/max width, horizontal/vertical padding, radius, icon size, 
 - Button hierarchy, dimensions, spacing, and placement match the referenced Figma frame.
 - Default, disabled, loading, pressed, focused, and error/success feedback match approved design and accessibility needs.
 - Inputs, dialogs, cards, navigation, and state treatments reuse their shared responsibilities.
+- Compact phone, standard phone, and expanded/tablet layouts pass the responsive acceptance checks in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), including keyboard, rotation/resizing, and 200% text scaling.
 - Both locales, long text, screen reader labels, touch targets, contrast, and 200% text scale are checked.
 - No unapproved UI/flow changes or fabricated requirements are included.
 
