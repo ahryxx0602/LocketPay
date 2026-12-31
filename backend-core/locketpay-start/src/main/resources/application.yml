@@ -46,10 +46,17 @@ locketpay:
     secret: ${JWT_SECRET:replace_with_generated_local_dev_jwt_secret_at_least_32_bytes}
     access-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:2592000}
+  auth:
+    verify-email-url: ${APP_AUTH_VERIFY_EMAIL_URL:locketpay://verify-email}x
+    reset-password-url: ${APP_AUTH_RESET_PASSWORD_URL:locketpay://reset-password}
+    avatar-oauth-allowed-hosts: ${APP_AVATAR_OAUTH_ALLOWED_HOSTS:lh3.googleusercontent.com}
   google:
     client-ids: ${GOOGLE_CLIENT_IDS:}
   mail:
     from: ${SPRING_MAIL_FROM:no-reply@locketpay.local}
+  admin:
+    bootstrap-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    bootstrap-password-file: ${BOOTSTRAP_ADMIN_PASSWORD_FILE:}
   security:
     cf-access-enabled: ${APP_SECURITY_CF_ACCESS_ENABLED:false}
   aws:
