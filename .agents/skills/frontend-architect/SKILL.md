@@ -1,7 +1,7 @@
 ---
 name: frontend-architect
 description: >-
-  LocketPay React Native + TypeScript mobile architecture, FE-SCR-01..08 implementation,
+  LocketPay React Native + TypeScript mobile architecture, FE-SCR-01..08 and FE-SCR-12..18 implementation,
   Figma compliance, shared UI, navigation, i18n, API integration, iOS/Android native media,
   OCR, image metadata validation, and frontend documentation. Activate for any mobile UI,
   feature, state, navigation, native bridge, component, design-system, or frontend-doc task.
@@ -16,10 +16,10 @@ Use this skill for LocketPay mobile React Native + TypeScript work. Treat the re
 Before making a frontend change:
 
 1. Read the applicable root and nested `AGENTS.md` files.
-2. Read [`docs/frontend/README.md`](../../../docs/frontend/README.md) and [`docs/frontend/FE-IMPLEMENTATION-PLAN.md`](../../../docs/frontend/FE-IMPLEMENTATION-PLAN.md).
-3. Read the assigned feature spec `docs/frontend/FE-SCR-01.md` … `FE-SCR-08.md` in full.
+2. Read [`docs/frontend/README.md`](../../../docs/frontend/README.md), [`docs/frontend/FIGMA.md`](../../../docs/frontend/FIGMA.md), and [`docs/frontend/FE-IMPLEMENTATION-PLAN.md`](../../../docs/frontend/FE-IMPLEMENTATION-PLAN.md).
+3. Read the assigned mobile feature spec in full: `docs/frontend/FE-SCR-01.md` … `FE-SCR-08.md` or `FE-SCR-12.md` … `FE-SCR-18.md`. FE-SCR-09..11 are Admin Web catalog entries, not React Native features; consult their canonical screen-catalog sections and approved Admin Web specifications.
 4. Read [`DESIGN-SYSTEM.md`](../../../docs/frontend/DESIGN-SYSTEM.md), [`ARCHITECTURE.md`](../../../docs/frontend/ARCHITECTURE.md), [`NAVIGATION-FLOW.md`](../../../docs/frontend/NAVIGATION-FLOW.md), [`UI-CONSISTENCY-RULES.md`](../../../docs/frontend/UI-CONSISTENCY-RULES.md), and [`I18N-SPECIFICATION.md`](../../../docs/frontend/I18N-SPECIFICATION.md).
-5. Read [`COMPONENT-INVENTORY.md`](../../../docs/frontend/COMPONENT-INVENTORY.md) when UI components are involved.
+5. Read [`COMPONENT-INVENTORY.md`](../../../docs/frontend/COMPONENT-INVENTORY.md) when UI components are involved. Treat it as a responsibility registry, not proof that source components exist.
 6. Read linked business requirements, API endpoint/convention docs, FSM transitions, frontend architecture/QA docs, and related event contracts.
 7. Inspect the exact Figma frames/prototype edges and current source/components/dependencies before coding. Do not assume source described in docs exists or that another framework's patterns apply to React Native.
 
@@ -28,6 +28,7 @@ If a required Figma file, source path, dependency, component, API detail, route,
 ## 2. Repository and scope rules
 
 - Mobile target is React Native + TypeScript with feature-first modules and native Swift iOS Share Extension / Kotlin Android `ACTION_SEND` boundaries.
+- Read Figma file/page locators from `docs/frontend/FIGMA.md`; verify actual nodes and flow edges before claiming design mapping. Never fabricate a frame or mark an uninspected node verified.
 - `admin-web/` is a separate React web application. Do not import admin routes/components into the mobile app.
 - Before editing, inspect `git status` and current source files. Do not overwrite another developer's changes. Stay inside the assigned feature scope; coordinate shared files first.
 - Do not refactor unrelated code, migrate architecture, add dependencies, or modify package/lock files without explicit task authorization and frontend-lead approval.
