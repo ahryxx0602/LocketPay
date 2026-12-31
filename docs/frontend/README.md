@@ -12,7 +12,7 @@ Mobile stack: React Native + TypeScript, feature-first `mobile/src/core/` and `m
 |---|---|
 | `FE-IMPLEMENTATION-PLAN.md` | Feature dependencies and implementation order |
 | `FE-SCR-01.md` … `FE-SCR-08.md` | Feature contract and acceptance specification |
-| `DESIGN-SYSTEM.md` | Tokens, typography, component appearance and unresolved Figma values |
+| `DESIGN-SYSTEM.md` | Tokens, typography, responsive layout classes, representative device matrix, component appearance and unresolved Figma values |
 | `ARCHITECTURE.md` | Module responsibilities and API/state/native boundaries |
 | `NAVIGATION-FLOW.md` | Route IDs, parameters, documented flows and pending Figma edges |
 | `COMPONENT-INVENTORY.md` | One reusable component responsibility registry |

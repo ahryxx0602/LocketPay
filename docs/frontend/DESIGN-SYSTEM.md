@@ -35,10 +35,63 @@ Use the exact Figma text styles (style name, font family, size, weight, line hei
 
 ## Spacing, shape, elevation, and responsive rules
 
-- Spacing scale, border radii, border widths, control heights, shadows/elevation, and breakpoints are **not specified in the accessible project documents**. Obtain them from Figma; do not invent numeric values or use a platform-default style that visibly changes the design.
-- Preserve Figma layout hierarchy and whitespace. Use native safe-area insets and keyboard avoidance without changing the intended composition.
-- Mobile layouts must adapt to supported iPhone/Android viewport sizes and 200% text scale. Reflow or scroll content when needed; do not hide required actions or truncate meaningful data.
-- Use platform-specific accessibility behavior and native affordances only where they preserve the Figma design and documented flow.
+- Match spacing, radii, borders, control heights, and elevation to approved Figma tokens and component variants. The width classes below are implementation breakpoints, not additional Figma designs or permission to change the visual hierarchy.
+- Use the current available window width in logical points (iOS) or density-independent pixels (Android), not physical screen pixels, device-resolution strings, or model-name checks. Recompute layout when the window changes, including rotation and supported split-screen/resizing.
+- Preserve Figma hierarchy and whitespace. Use native safe-area insets and keyboard avoidance without hiding required actions or truncating meaningful data.
+
+### Window classes
+
+| Available logical width | Layout class | Required behavior |
+|---|---|---|
+| `< 360` | Compact | Keep a single column. Allow labels and values to wrap; allow vertical scrolling. Reduce only flexible whitespace when necessary; never shrink text or touch targets to make content fit. |
+| `360–599` | Phone | Use the phone composition as the default. The supplied mobile frames are phone-sized; validate the 390-wide reference without treating it as the only supported width. |
+| `>= 600` | Expanded | Center content instead of stretching forms and cards across the whole window. Use a maximum content width of 720 logical units and a maximum form/control width of 560. Keep the existing single-column flow unless a tablet-specific Figma design is approved. |
+
+The class is based on available width, not device type: a phone in landscape can use the expanded layout when enough width is available. On narrow widths and at 200% text scaling, content may scroll vertically but must not require horizontal scrolling.
+
+### Screen behavior
+
+- Authentication, capture, OCR review/manual entry, profile, and other form surfaces remain single-column. On expanded windows, center the form and cap its width at 560 logical units.
+- History, feed, group lists/details, and receipt previews retain their documented vertical order. On expanded windows, center the content and cap it at 720 logical units; do not invent a second pane, navigation rail, or new actions.
+- Analytics retains all scope/month controls, categories, labels, and amounts. It may use the available content width up to the 720-unit cap, but must not hide data or rely on color alone.
+- Images preserve aspect ratio and remain within their content container. Long text, VND values, and translated labels must wrap or scroll without overlapping controls.
+- Respect safe areas, display cutouts, system bars, and the on-screen keyboard on both platforms. When the keyboard opens, focused fields and the current primary action must remain reachable by scrolling; do not assume a fixed device height.
+- Support portrait and landscape where the operating system permits. Rotation or window resizing must not discard form drafts, selected month/scope, or an in-progress view state.
+- Do not change bottom navigation into a rail, switch to a two-pane layout, or otherwise create a tablet-only interaction without design/product approval and an updated Figma reference.
+
+### Device validation matrix
+
+These are representative QA targets, not a device allowlist or a claim about sales ranking. Use the current generation available to the team when scheduling each release and record the exact model, OS version, display setting, text scale, and runtime logical window size.
+
+| Coverage | Representative physical device |
+|---|---|
+| Compact/short iOS phone | iPhone SE (3rd generation), or an available compact iPhone |
+| Mainstream iOS phone | iPhone 16/17 standard-size generation, or the current standard-size equivalent |
+| Large-screen phone | iPhone Plus/Pro Max or Samsung Galaxy S Ultra current generation |
+| Mainstream Android phone | Samsung Galaxy A5x 5G family (for example A55/A56), or the current equivalent |
+| Mid-range Android phone | Xiaomi Redmi Note 13/14 5G family, or the current equivalent |
+| iPadOS tablet | iPad (10th generation) or a current standard iPad |
+| Android tablet | Samsung Galaxy Tab A9+ or a current equivalent |
+
+In addition to physical devices, validate these logical window sizes in simulator/emulator or responsive tooling:
+
+| Window | Required coverage |
+|---|---|
+| `320 × 568` | Compact/narrow phone |
+| `390 × 854` | Default phone reference class (matches the supplied mobile frame) |
+| `430 × 932` | Large phone |
+| `768 × 1024` | Expanded/tablet portrait |
+| `1024 × 768` | Expanded/tablet landscape |
+
+Physical models may report different logical sizes because of OS version, display zoom, system insets, or window mode. The runtime window size determines the layout class; the model name does not.
+
+### Responsive acceptance checks
+
+- No unintended horizontal scrolling, clipped text, overlapping controls, or inaccessible actions at any target window.
+- At 200% text scaling, text wraps/reflows and every required action remains reachable; controls retain the 44×44 pt iOS / 48×48 dp Android minimum touch target.
+- Safe areas, keyboard appearance, rotation, and window resizing do not cover content or discard current input/state.
+- Verify every theme supported by the app and platform-native system insets, plus empty, loading, error, and long-content states on narrow and expanded windows.
+- Any layout that cannot satisfy these checks without changing the approved hierarchy is a design gap; request a Figma/product decision rather than adding an unapproved tablet layout.
 
 ## Component appearance coverage
 
