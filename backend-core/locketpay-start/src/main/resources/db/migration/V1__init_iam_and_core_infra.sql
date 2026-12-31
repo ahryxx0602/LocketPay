@@ -62,7 +62,9 @@ CREATE TABLE refresh_tokens (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     family_id UUID NOT NULL,
     token_hash VARCHAR(64) NOT NULL UNIQUE,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'ROTATED', 'REVOKED')),
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'ROTATED', 'REVOKED')),
+    replaced_by UUID NULL,
+    rotated_at TIMESTAMPTZ NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -95,10 +97,12 @@ CREATE TABLE outbox_events (
     lease_expires_at TIMESTAMPTZ NULL,
     next_retry_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     last_error_code VARCHAR(64) NULL,
-    last_error_summary VARCHAR(255) NULL,
+    last_error_summary VARCHAR(500) NULL,
     failed_at TIMESTAMPTZ NULL,
     published_at TIMESTAMPTZ NULL,
     cancelled_at TIMESTAMPTZ NULL,
+    cancelled_by UUID NULL,
+    cancel_reason TEXT NULL,
     purge_after TIMESTAMPTZ NULL,
     fcm_targets_initialized_at TIMESTAMPTZ NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -130,13 +134,13 @@ CREATE UNIQUE INDEX uq_s3_media_cleanup_pending ON s3_media_cleanup_tasks (bucke
 
 CREATE TABLE system_configs (
     config_key VARCHAR(64) PRIMARY KEY,
-    config_value JSONB NOT NULL,
+    config_value VARCHAR(255) NOT NULL,
     version BIGINT NOT NULL DEFAULT 1,
     updated_by UUID NULL REFERENCES users(id),
-    updated_reason VARCHAR(255) NULL,
+    reason TEXT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-INSERT INTO system_configs (config_key, config_value, version, updated_reason)
-VALUES ('tier2_enabled', '{"enabled": true}'::jsonb, 1, 'Initial bootstrap')
+INSERT INTO system_configs (config_key, config_value, version, reason)
+VALUES ('tier2_multimodal_enabled', 'true', 1, 'Initial bootstrap')
 ON CONFLICT (config_key) DO NOTHING;

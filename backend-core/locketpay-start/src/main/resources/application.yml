@@ -1,5 +1,6 @@
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
 
 spring:
   application:
@@ -27,6 +28,17 @@ spring:
   mail:
     host: ${SPRING_MAIL_HOST:localhost}
     port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${SPRING_MAIL_SMTP_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -47,7 +59,7 @@ locketpay:
     access-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:2592000}
   auth:
-    verify-email-url: ${APP_AUTH_VERIFY_EMAIL_URL:locketpay://verify-email}x
+    verify-email-url: ${APP_AUTH_VERIFY_EMAIL_URL:locketpay://verify-email}
     reset-password-url: ${APP_AUTH_RESET_PASSWORD_URL:locketpay://reset-password}
     avatar-oauth-allowed-hosts: ${APP_AVATAR_OAUTH_ALLOWED_HOSTS:lh3.googleusercontent.com}
   google:

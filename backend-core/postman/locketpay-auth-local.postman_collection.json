@@ -1,0 +1,511 @@
+{
+  "info": {
+    "name": "LocketPay Auth & Hybrid Avatar (Local Dev)",
+    "description": "Bộ Postman Collection test tự động hoàn toàn 14 API Auth & Profile (API-IAM-01..14) trên local Dev.\n\nChạy 1 lệnh không cần đụng tay (khi `make be` đang chạy):\n`npx --yes newman run backend-core/postman/locketpay-auth-local.postman_collection.json`\n\nCollection tự sinh email duy nhất mỗi lần chạy, tự gọi Mailpit API (`http://localhost:8025`) để lấy verifyToken / resetToken, và tự động lưu accessToken / refreshToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "mailpitUrl", "value": "http://localhost:8025" },
+    { "key": "testEmail", "value": "" },
+    { "key": "testPassword", "value": "sample_dev_password" },
+    { "key": "newPassword", "value": "sample_dev_password_new" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "verifyToken", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "avatarKey", "value": "" },
+    { "key": "uploadUrl", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "00. Health Check",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "{{baseUrl}}/actuator/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Status is UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. API-IAM-01 Register Email",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\",\n  \"displayName\": \"Thanh Dev\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/register"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "if (!pm.collectionVariables.get('testEmail')) {",
+              "  pm.collectionVariables.set('testEmail', 'thanh.dev.' + Date.now() + '@example.com');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('success is true', () => pm.expect(json.success).to.eql(true));",
+              "pm.test('emailVerifiedAt is null', () => pm.expect(json.data.emailVerifiedAt).to.be.null);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. API-IAM-11 Resend Verification Email",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/resend-verification"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('success is true', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. API-IAM-10 Verify Email (auto-fetch from Mailpit)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{verifyToken}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/verify-email"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const mailpitUrl = pm.collectionVariables.get('mailpitUrl');",
+              "const targetEmail = pm.collectionVariables.get('testEmail');",
+              "setTimeout(() => {",
+              "  pm.sendRequest(mailpitUrl + '/api/v1/messages', (err, res) => {",
+              "    if (err || !res) return;",
+              "    const messages = res.json().messages || [];",
+              "    const match = messages.find(m => (m.To || []).some(t => t.Address === targetEmail));",
+              "    if (!match) return;",
+              "    pm.sendRequest(mailpitUrl + '/api/v1/message/' + match.ID, (e2, r2) => {",
+              "      if (e2 || !r2) return;",
+              "      const text = r2.json().Text || '';",
+              "      const m = text.match(/token=([A-Za-z0-9._-]+)/);",
+              "      if (m) pm.collectionVariables.set('verifyToken', m[1]);",
+              "    });",
+              "  });",
+              "}, 400);"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('emailVerifiedAt returned', () => pm.expect(json.data.emailVerifiedAt).to.not.be.empty);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. API-IAM-02 Login Email",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json.data && json.data.accessToken) {",
+              "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+              "}",
+              "pm.test('Tokens saved', () => {",
+              "  pm.expect(pm.collectionVariables.get('accessToken')).to.not.be.empty;",
+              "  pm.expect(pm.collectionVariables.get('refreshToken')).to.not.be.empty;",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. API-IAM-03 Login Google OAuth (rejects invalid placeholder)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idToken\": \"invalid_google_id_token_placeholder\",\n  \"nonce\": null\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/google"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 401 on invalid Google token', () => pm.response.to.have.status(401));",
+              "pm.test('errorCode AUTH_GOOGLE_TOKEN_INVALID', () => pm.expect(pm.response.json().errorCode).to.eql('AUTH_GOOGLE_TOKEN_INVALID'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. API-IAM-06 Get Current Profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/users/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Email matches', () => pm.expect(pm.response.json().data.email).to.eql(pm.collectionVariables.get('testEmail')));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. API-IAM-14 Presigned Avatar Upload",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contentType\": \"image/webp\",\n  \"contentLength\": 10240\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/users/me/avatar/presigned-upload"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('avatarKey', payload.avatarKey);",
+              "pm.collectionVariables.set('uploadUrl', payload.uploadUrl);",
+              "pm.test('avatarKey starts with avatars/', () => pm.expect(payload.avatarKey).to.match(/^avatars\\//));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. API-IAM-07 Update Profile & Tier 2 Consent",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"displayName\": \"Thanh Updated\",\n  \"acceptTier2Consent\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/users/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('displayName updated', () => pm.expect(payload.displayName).to.eql('Thanh Updated'));",
+              "pm.test('tier2MultimodalConsentAt set', () => pm.expect(payload.tier2MultimodalConsentAt).to.not.be.null);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. API-IAM-08 Upsert FCM Device Token",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fcmToken\": \"sample_fcm_token_postman_001\",\n  \"platform\": \"IOS\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/users/me/devices"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.test('Device active', () => pm.expect(payload.isActive).to.eql(true));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. API-IAM-04 Refresh Token (Rotation)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/refresh"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('accessToken', payload.accessToken);",
+              "pm.collectionVariables.set('refreshToken', payload.refreshToken);",
+              "pm.test('Rotated refreshToken saved', () => pm.expect(payload.refreshToken).to.not.be.empty);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. API-IAM-12 Forgot Password",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/forgot-password"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. API-IAM-13 Reset Password (auto-fetch from Mailpit)",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/reset-password"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const mailpitUrl = pm.collectionVariables.get('mailpitUrl');",
+              "const targetEmail = pm.collectionVariables.get('testEmail');",
+              "setTimeout(() => {",
+              "  pm.sendRequest(mailpitUrl + '/api/v1/messages', (err, res) => {",
+              "    if (err || !res) return;",
+              "    const messages = res.json().messages || [];",
+              "    const match = messages.find(m => (m.To || []).some(t => t.Address === targetEmail) && (m.Subject || '').includes('mật khẩu'));",
+              "    if (!match) return;",
+              "    pm.sendRequest(mailpitUrl + '/api/v1/message/' + match.ID, (e2, r2) => {",
+              "      if (e2 || !r2) return;",
+              "      const text = r2.json().Text || '';",
+              "      const m = text.match(/token=([A-Za-z0-9._-]+)/);",
+              "      if (m) pm.collectionVariables.set('resetToken', m[1]);",
+              "    });",
+              "  });",
+              "}, 400);"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. API-IAM-02 Login With New Password",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{newPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('accessToken', payload.accessToken);",
+              "pm.collectionVariables.set('refreshToken', payload.refreshToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. API-IAM-05 Logout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\",\n  \"fcmToken\": \"sample_fcm_token_postman_001\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. API-IAM-02 Login Before Delete",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{newPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json().data;",
+              "pm.collectionVariables.set('accessToken', payload.accessToken);",
+              "pm.collectionVariables.set('refreshToken', payload.refreshToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. API-IAM-09 Delete Account (Soft-delete)",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/users/me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}
